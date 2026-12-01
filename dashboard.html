@@ -699,6 +699,7 @@ table.pm tfoot td { font-size:.74rem; font-weight:700; color:var(--soft); border
     <div class="grp">Delivery</div>
     <a data-m="delivery"><span>🚚</span><em>Dispatch · Agents</em></a>
     <div class="grp">Finance</div>
+    <a data-m="analytics"><span>📈</span><em>Analytics</em></a>
     <a data-m="suppliers"><span>🏭</span><em>Suppliers · Payables</em></a>
     <div class="grp">Quality</div>
     <a data-m="iso"><span>🛡️</span><em>ISO 22000</em></a>
@@ -1278,7 +1279,7 @@ function roleDefault(role, key) {
   return d ? d.allowed : false;
 }
 var MODULE_PERMS = {
-  overview: 'reports_view', orders: 'orders_manage', programs: 'programs_manage', shopify: 'shopify_view', doctors: 'doctors_manage',
+  overview: 'reports_view', orders: 'orders_manage', programs: 'programs_manage', shopify: 'shopify_view', doctors: 'doctors_manage', analytics: 'reports_view',
   kitchen: 'kitchen_manage', bom: 'bom_manage', inventory: 'inventory_manage',
   requisitions: 'inventory_manage', delivery: 'delivery_manage', suppliers: 'suppliers_manage', iso: 'iso_manage',
   complaints: 'complaints_manage', chat: 'chat_use', notify: 'push_send',
@@ -1407,7 +1408,7 @@ function goCases(f) { caseFilter = f; caseCat = 'all'; nav('complaints'); }
 function goSup(f) { supFilter = f; nav('suppliers'); }
 
 /* ── router ── */
-var VIEWS = ['overview','orders','programs','shopify','doctors','kitchen','bom','inventory','requisitions','delivery','suppliers','iso','complaints','chat','notify','audit','users','cahier','settings'];
+var VIEWS = ['overview','orders','programs','shopify','doctors','analytics','kitchen','bom','inventory','requisitions','delivery','suppliers','iso','complaints','chat','notify','audit','users','cahier','settings'];
 var current = 'overview';
 function nav(m) {
   REQ_FOCUS = null; // the Requisitions "focus on one order" view only lasts until the next page change
@@ -5598,12 +5599,15 @@ function syncActAs() {
   });
   syncActAs();
   var h = (location.hash || '').replace('#', '');
-  nav(VIEWS.indexOf(h) >= 0 ? h : 'overview');
+  // pages added by later scripts (Shopify, Doctors, Analytics…) exist only once those scripts ran
+  if (VIEWS.indexOf(h) >= 0 && typeof RENDER[h] !== 'function') { nav('overview'); document.addEventListener('DOMContentLoaded', function () { if (typeof RENDER[h] === 'function') nav(h); }); }
+  else nav(VIEWS.indexOf(h) >= 0 ? h : 'overview');
   setTimeout(caseWelcome, 400); // "records waiting for you" popup, once per session
 })();
 </script>
 <script src="js/shopify.js"></script>
 <script src="js/doctors-admin.js"></script>
+<script src="js/analytics.js"></script>
 <script src="js/dash-ui.js"></script>
 <script src="js/ask-ops.js"></script>
 <script src="js/inv-scan.js"></script>

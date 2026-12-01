@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tax invoice request — Tiny Tummy</title>
+  <meta name="description" content="Need a tax invoice for your Tiny Tummy order? Send your company details here.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261201d">
+  <link rel="stylesheet" href="css/care.css?v=20261201a">
+  <link rel="icon" type="image/png" href="images/tt-logo-mark.png">
+</head>
+<body>
+
+<div class="bar">🚚 Order before 3:00 PM for next-day delivery — everywhere in Lebanon (except Sundays)</div>
+
+<header class="site">
+  <div class="nav">
+    <a class="logo" href="index.html" aria-label="Tiny Tummy — home"><img src="images/tt-logo.png" alt="Tiny Tummy — huge love in a plate" width="169" height="59"></a>
+    <button class="nav-toggle" onclick="ttNavToggle()" aria-label="Menu">☰</button>
+    <nav class="links">
+      <a href="index.html">Home</a>
+      <a href="products.html">Menu</a>
+      <a href="why-us.html">Why Us?</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="contact.html">Contact</a>
+      <a href="family.html" class="nav-portal">Family portal</a>
+    </nav>
+  </div>
+</header>
+<main class="care-main">
+  <div class="care-auth" style="max-width:640px">
+    <span class="care-kicker">Tax invoice</span>
+    <div class="care-card">
+      <h2>Need a tax invoice for your order?</h2>
+      <p class="care-muted">Send us the details to put on the invoice. We prepare it and send it to you, usually within two working days.</p>
+      <form class="care-form" id="inv-form" onsubmit="return ttInvSend(this)" style="margin-top:14px">
+        <div class="row">
+          <label>Order number *<input name="order_ref" required maxlength="40" placeholder="#1234"><span class="hint">In your order confirmation email or SMS</span></label>
+          <label>Company or name on the invoice *<input name="company" required maxlength="160"></label>
+        </div>
+        <div class="row">
+          <label>VAT / MOF number<input name="vat_no" maxlength="40"><span class="hint">If your company is registered for VAT</span></label>
+          <label>Contact person<input name="contact_name" maxlength="120"></label>
+        </div>
+        <label>Billing address<input name="address" maxlength="300"></label>
+        <div class="row">
+          <label>Email<input name="email" type="email" maxlength="160"></label>
+          <label>Phone / WhatsApp<input name="phone" type="tel" maxlength="40"></label>
+        </div>
+        <label>Note<textarea name="note" maxlength="500" placeholder="Anything we should know"></textarea></label>
+        <label style="position:absolute;left:-9999px" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="care-muted" style="font-size:.82rem">* required. Give an email or a phone so we can send you the invoice. We only use these details for your invoice.</p>
+        <div id="inv-msg"></div>
+        <button class="care-btn g" type="submit" id="inv-btn">Send my details</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="foot">
+    <div>
+      <img class="foot-logo" src="images/tt-logo.png" alt="Tiny Tummy — huge love in a plate" width="169" height="59">
+      <p>Your baby's best mealstone. Healthy, delicious and diverse meals for babies and toddlers, made in Lebanon.</p>
+    </div>
+    <div>
+      <h4>Explore</h4>
+      <ul>
+        <li><a href="products.html">Menu</a></li>
+        <li><a href="why-us.html">Why Us?</a></li>
+        <li><a href="how-it-works.html">How It Works</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="family.html">👨‍👩‍👧 Family portal</a></li>
+        <li><a href="doctor.html">🩺 For doctors</a></li>
+        <li><a href="invoice.html">🧾 Tax invoice request</a></li>
+        <li><a href="dashboard.html">🔐 Staff dashboard</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Get in touch</h4>
+      <ul>
+        <li><a href="tel:+96170341002">📞 +961 70 341 002</a></li>
+        <li><a href="https://wa.me/96170341002" target="_blank" rel="noopener">💬 WhatsApp +961 70 341 002</a></li>
+        <li><a href="mailto:tinytummylb@outlook.com">✉️ tinytummylb@outlook.com</a></li>
+        <li><a href="https://www.instagram.com/tinytummylb/" target="_blank" rel="noopener">📷 @tinytummylb</a></li>
+        <li><a href="https://www.facebook.com/tinytummylb/" target="_blank" rel="noopener">👍 Tiny Tummy on Facebook</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="copyright">© Tiny Tummy Lebanon. All rights reserved.</div>
+</footer>
+
+<script src="js/products-data.js?v=20261201b"></script>
+<script src="js/icons.js"></script>
+<script src="js/site.js?v=20261201b"></script>
+<script>
+  function ttInvSend(f) {
+    var msg = document.getElementById('inv-msg'), btn = document.getElementById('inv-btn');
+    if (!f.email.value.trim() && !f.phone.value.trim()) { msg.className = 'care-err'; msg.textContent = 'Please give an email or a phone number.'; return false; }
+    var body = {}; ['order_ref', 'company', 'vat_no', 'contact_name', 'address', 'email', 'phone', 'note', 'website'].forEach(function (k) { body[k] = f[k].value.trim(); });
+    btn.disabled = true; msg.className = 'care-muted'; msg.textContent = 'Sending…';
+    fetch('https://onjbwhkmmtqnymhjnplw.supabase.co/functions/v1/tt-finance?action=request_invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        btn.disabled = false;
+        if (!d.ok) { msg.className = 'care-err'; msg.textContent = d.error || 'Something went wrong. Please try again.'; return; }
+        f.parentNode.innerHTML = '<h2>Thank you!</h2><p>We received your details for order <b>' + body.order_ref.replace(/[<>&"]/g, '') + '</b>. Your tax invoice will be sent to you shortly.</p><p><a class="care-btn o" href="index.html">Back to the home page</a></p>';
+      }, function () { btn.disabled = false; msg.className = 'care-err'; msg.textContent = 'No connection. Please check your internet and try again.'; });
+    return false;
+  }
+</script>
+<script src="js/help.js"></script>
+</body>
+</html>

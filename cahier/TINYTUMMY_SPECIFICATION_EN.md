@@ -61,6 +61,10 @@ particular order, customer or invoice) are not.
   WhatsApp or phone and share a child's record; doctors have their own space
   with their patients and add notes, growth, vaccines and allergies
   (01/12/2026, #24).
+- **Analytics**: sales dashboard, customer lifetime value (LTV) and
+  acquisition cost (CAC), product costing and monthly P&L, VAT, numbered tax
+  invoices with a customer form for invoice details, and a full printable
+  report (01/12/2026, #25).
 - **Buy online on the website**: the menu shows the store's live products
   with prices and a *Buy online* button to the Shopify checkout; WhatsApp
   stays available (01/12/2026, #17).
@@ -251,6 +255,7 @@ The menu is grouped by trade:
 | Production | Inventory · Lots | Stock as lots, FEFO, expiry, reorder |
 | Production | Requisitions | Purchase requests |
 | Delivery | Dispatch · Agents | Board (ready / on the road cards, live map, agents) and List (every delivery: status, driver, address and distance, ready / out / ETA / delivered times, minutes on the road, on time or late; filters by status, period, driver; dispatch, ping, delay and delivered from the row; totals: km, average time, % on time; CSV) |
+| Finance | Analytics | Sales, LTV & CAC, costing & monthly P&L, VAT, tax invoices and customers' invoice requests, full report (section 13) |
 | Finance | Suppliers · Payables | Supplier invoices = stock entry (scanned or typed), payables; one file per supplier (statement, payments, invoices, items, details) |
 | Quality | ISO 22000 | Clause-by-clause checklist with owner and evidence |
 | Quality | Complaints | Feedback & complaints register |
@@ -619,6 +624,55 @@ Each order, client, recipe or ingredient in the answer is a link to it.
   Database: `supabase/schema6_shopify.sql`; server code:
   `supabase/functions/tt-shopify` and `supabase/functions/shopify-oauth`.
 
+## 13. Analytics — LTV, CAC, costing, VAT and invoices
+
+Dashboard → Money → **Analytics** (permission *Margins & reports*; needs the
+staff access code). Figures come from the Shopify store (orders, customers,
+products), the recipes of Recipes · BOM and the figures typed on the page;
+they are saved on the server, so every computer sees the same ones.
+
+- **Overview** for a chosen period (7, 30, 90 days, this month, last month,
+  all synced orders): sales with and without VAT, orders, average order,
+  share of orders from new customers, gross margin, contribution; sales per
+  day, best sellers, sales by area, by weekday and by hour (charts with the
+  figure on hover). Cancelled, voided and refunded orders are left out.
+- **LTV & CAC**: from every Shopify customer since the store opened —
+  first-year value (customers who joined 12 to 24 months ago), lifetime value
+  so far, median, orders per customer, reorder rate, all also as gross
+  profit; customer groups by quarter of first order, segments by number of
+  orders, new paying customers per month. Marketing spend is typed per month
+  and channel; CAC = spend ÷ new paying customers that month, with LTV : CAC,
+  payback in months and the most a new customer may cost to stay at 3 : 1.
+- **Costing & P&L**: per product, price with and without VAT, unit cost from
+  the linked recipe (ingredients and kitchen time) or, without a recipe cost,
+  a default food-cost %; margin, units sold, gross profit (list with filters
+  and CSV). Monthly P&L: sales, VAT, net sales, food cost, packaging,
+  delivery, payment fees, contribution, marketing, operating costs (typed
+  per month), net profit.
+- **VAT**: per month, sales with and without VAT, VAT collected (rate and
+  "prices include VAT" in Settings, 11% by default), VAT paid on purchases
+  (typed per month), net VAT and tax invoices issued. A working summary for
+  the accountant, not a filed return.
+- **Tax invoices**: issued from an order (lines, delivery or discount and
+  customer details filled in, all editable) with the company details from
+  Settings; numbered PREFIX-YEAR-00001 by the server, never reused; a mistake
+  is voided (kept, marked VOID, with the reason), not deleted. Printed or
+  saved as PDF from the browser.
+- **Invoice details from customers**: the public page `invoice.html`
+  (linked in every page's footer) collects the order number, company, VAT /
+  MOF number, address and contact; requests appear in the Invoices tab with
+  *Issue* and *Reject*. The form is validated and capped on the server.
+- **Full report**: one printable page (Print → Save as PDF) with summary,
+  customers / LTV / CAC, monthly P&L, product margins, VAT and invoices; CSV
+  downloads of monthly figures, orders with VAT and cost, and new customers
+  with CAC.
+- **Settings**: company details printed on invoices, VAT rate, prices
+  include VAT, invoice prefix, default food cost %, packaging and delivery
+  cost per order, payment fee %.
+- Ask me answers "LTV", "CAC", "margin", "VAT", "invoice". Database:
+  `supabase/schema8_finance.sql` (closed to the public); server code:
+  `supabase/functions/tt-finance`.
+
 ---
 
 # Part C — This document: versions, download and rollback
@@ -659,6 +713,9 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 - Dashboard: no sample activity — sample orders (and the stock they used), requisitions, complaints, chat, notifications, supplier invoices, families and children removed, programme enrolments set to zero; removed once from browsers that had them, real records kept; Reset demo data removed (01/12/2026, #19).
 - Family portal with real accounts (email + password) for parents and doctors: children's profiles, doctor directory (name, area, near me by distance), WhatsApp message / WhatsApp call / phone call buttons, sharing and stop sharing, doctor space with patients, notes, growth, vaccines and allergy updates (logged); access rules enforced in the database (01/12/2026, #24).
 - Dashboard: Doctors page to approve, reject or suspend doctors before they appear in the directory; Ask me answers "doctors to approve" (01/12/2026, #24).
+- Dashboard: Analytics page (Money) — overview with charts, LTV & CAC with monthly marketing spend, costing from the linked recipes and monthly P&L with operating costs, VAT by month with input VAT, tax invoices (sequential numbers, void, print / PDF), customer invoice requests, full report and CSV exports, settings for company details, VAT and cost assumptions; Ask me answers LTV, CAC, margin, VAT and invoice questions (01/12/2026, #25).
+- Website: Tax invoice request page (invoice.html), linked in every footer (01/12/2026, #25).
+- Dashboard: a link that opens a page directly (#shopify, #doctors, #analytics) now opens that page (01/12/2026, #25).
 - Website, Why Us: photo header with the online store's "why moms trust us" cover, a warmer introduction, Shark Tank button and a row of dish photos (01/12/2026, #23).
 - Website, Home: main picture from the online store's own website photo and a "From our kitchen" photo strip of dishes the store features (01/12/2026, #22).
 - Website, Menu page: photo banner with search, category buttons with counts, sorting (our picks, price, name), product cards with the store's photo, age badge, price, Add to order / Choose size and a WhatsApp button, loading placeholders; built-in list with the store's photos; warmer, plainer wording on Home and Menu (01/12/2026, #21).
