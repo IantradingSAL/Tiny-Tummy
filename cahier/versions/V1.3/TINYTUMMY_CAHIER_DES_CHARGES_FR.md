@@ -194,6 +194,9 @@ checklist ISO, programmes, livreurs) est présente.
   Commande avant 15 h pour une livraison le lendemain, partout au Liban sauf le
   dimanche. Une commande payée en ligne arrive seule dans le tableau de bord
   (section 12).
+- **Apparence** : les couleurs (bleu marine et vert) et la police (Poppins) de
+  la boutique en ligne. *As seen on Shark Tank* ouvre l'épisode de Shark Tank
+  Liban sur YouTube (badge et bandeau de l'accueil, Pourquoi nous).
 - Bouton **Ask me** sur chaque page : explique la page et répond aux questions
   courantes ; le reste est renvoyé vers WhatsApp.
 - Un lien discret *Tableau de bord* en pied de page ; il est inutilisable sans
@@ -693,6 +696,7 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 - Tableau de bord : le bandeau du mode démonstration retiré du haut de chaque page (01/12/2026, #17).
 - Chaque produit Shopify actif relié automatiquement à une recette (même identifiant ou même nom, sinon une recette créée à partir du produit), bouton Link all products to recipes ; l'article d'une commande en ligne sans recette voit sa recette créée à l'arrivée au lieu que la commande soit laissée de côté (01/12/2026, #18).
 - Tableau de bord : plus d'activité d'exemple — commandes d'exemple (et le stock qu'elles avaient utilisé), demandes d'achat, réclamations, messages, notifications, factures fournisseurs, familles et enfants retirés, inscriptions aux programmes remises à zéro ; retirés une fois des navigateurs qui les avaient, les vrais enregistrements conservés ; Réinitialiser les données de démonstration retiré (01/12/2026, #19).
+- Site : l'apparence de la boutique en ligne — couleurs bleu marine et vert, police Poppins, sections, tuiles et boutons en couleur ; *As seen on Shark Tank* ouvre l'épisode de Shark Tank Liban sur YouTube, avec un bandeau Shark Tank sous l'en-tête de l'accueil et un lien sur Pourquoi nous (01/12/2026, #20).
 - Site : photos de la page d'accueil (image principale et tuiles Purées, Finger food et Gâteaux) reprises des photos produits de la boutique en ligne (01/12/2026, #19).
 
 ### V1.2 — du 18/11/2026 au 30/11/2026 (mise en service le 18/11/2026)

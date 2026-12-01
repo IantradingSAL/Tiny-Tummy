@@ -176,6 +176,9 @@ checklist, programs, delivery agents) is present.
   option otherwise; *Sold out* when unavailable — or through WhatsApp. Order
   before 3:00 PM for next-day delivery, everywhere in Lebanon except Sundays.
   An order paid online reaches the dashboard by itself (section 12).
+- **Look**: the online store's colours (navy and green) and font (Poppins).
+  *As seen on Shark Tank* opens the Shark Tank Lebanon episode on YouTube
+  (home page badge and band, Why Us).
 - **Ask me** button on every page: explains the page and answers common
   questions; anything else is sent to WhatsApp.
 - A discreet *Staff dashboard* link in the footer; the dashboard is useless
@@ -620,6 +623,7 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 - Dashboard: the demonstration-mode banner removed from the top of every page (01/12/2026, #17).
 - Every active Shopify product linked to a recipe automatically (same handle or name, else a recipe created from the product), Link all products to recipes button; an online order item without a recipe gets one created on arrival instead of the order being left out (01/12/2026, #18).
 - Dashboard: no sample activity — sample orders (and the stock they used), requisitions, complaints, chat, notifications, supplier invoices, families and children removed, programme enrolments set to zero; removed once from browsers that had them, real records kept; Reset demo data removed (01/12/2026, #19).
+- Website: the online store's look — navy and green colours, Poppins font, coloured sections, tiles and buttons; *As seen on Shark Tank* links to the Shark Tank Lebanon episode on YouTube, with a Shark Tank band under the home page hero and a link on Why Us (01/12/2026, #20).
 - Website: home page photos (main picture and the Purees, Finger Food and Cakes tiles) taken from the online store's own product photos (01/12/2026, #19).
 
 ### V1.2 — from 18/11/2026 to 30/11/2026 (live on 18/11/2026)
