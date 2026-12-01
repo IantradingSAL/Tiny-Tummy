@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Menu — Tiny Tummy</title>
-  <meta name="description" content="The Tiny Tummy menu: purees for 6M+, finger food for 7M+, and baby-friendly cakes, delivered fresh in Lebanon.">
+  <meta name="description" content="Tiny Tummy menu: purées from 6 months, finger food from 7 months and birthday cakes, cooked fresh and delivered across Lebanon.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261201b">
   <link rel="icon" type="image/png" href="images/tt-logo-mark.png">
 </head>
 <body>
@@ -29,21 +29,54 @@
   </div>
 </header>
 
-<section class="block">
-  <div class="wrap">
-    <div class="section-head">
-      <h2>The full menu</h2>
-      <p>All purees are suitable for 6M+ · all meals are suitable for 7M+. Buy online in a few taps (secure Shopify checkout), or order on WhatsApp.</p>
+<section class="menu-hero">
+  <div class="wrap menu-hero-inner">
+    <div>
+      <span class="menu-kicker">The menu</span>
+      <h1>Cooked to order,<br>for little ones from 6 months</h1>
+      <p>Smooth purées for first spoons, soft finger food for curious hands, and cakes made for birthdays. No added salt or sugar. Order by 3 PM and it's at your door tomorrow.</p>
+      <label class="menu-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="menu-search" type="search" placeholder="Looking for something? Try “chicken” or “pancakes”" aria-label="Search the menu">
+      </label>
     </div>
+    <div class="menu-hero-pics" aria-hidden="true">
+      <img src="https://cdn.shopify.com/s/files/1/0697/8345/3953/files/IMG_8961-Enhanced-NR_74fd37d6-5509-4782-8543-997538dc3a3a.jpg?width=500" alt="" onerror="this.remove()">
+      <img src="https://cdn.shopify.com/s/files/1/0697/8345/3953/files/IMG_0325-Enhanced-NR.jpg?width=500" alt="" onerror="this.remove()">
+      <img src="https://cdn.shopify.com/s/files/1/0697/8345/3953/files/Smash_Cake.jpg?width=500" alt="" onerror="this.remove()">
+    </div>
+  </div>
+</section>
 
-    <div class="filters">
-      <button class="active" data-cat="all">All</button>
-      <button data-cat="purees">🥣 Purees</button>
-      <button data-cat="meals">🥦 Finger Food</button>
-      <button data-cat="cakes">🎂 Cakes</button>
+<section class="block menu-list">
+  <div class="wrap">
+    <div class="menu-bar">
+      <div class="filters">
+        <button class="active" data-cat="all">Everything</button>
+        <button data-cat="purees">Purées</button>
+        <button data-cat="meals">Finger food</button>
+        <button data-cat="cakes">Cakes &amp; treats</button>
+      </div>
+      <div class="menu-tools">
+        <span id="menu-count" class="menu-count"></span>
+        <select id="menu-sort" aria-label="Sort the menu">
+          <option value="pop">Sort: our picks</option>
+          <option value="low">Price: low to high</option>
+          <option value="high">Price: high to low</option>
+          <option value="name">Name: A to Z</option>
+        </select>
+      </div>
     </div>
 
     <div class="grid cols-4" id="product-grid"></div>
+
+    <div class="menu-note">
+      <div>
+        <h3>Not sure where to start?</h3>
+        <p>Tell us your little one's age and what they already eat. We'll suggest a first box, or put together a weekly MEALstone plan.</p>
+      </div>
+      <a class="btn btn-green" href="https://wa.me/96170341002?text=Hi%20Tiny%20Tummy!%20Can%20you%20help%20me%20choose%20for%20my%20baby%3F" target="_blank" rel="noopener">Chat with us on WhatsApp</a>
+    </div>
   </div>
 </section>
 
@@ -79,10 +112,10 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/products-data.js"></script>
+<script src="js/products-data.js?v=20261201b"></script>
 <script src="js/supabase-config.js"></script>
 <script src="js/icons.js"></script>
-<script src="js/site.js"></script>
+<script src="js/site.js?v=20261201b"></script>
 <script>
   ttRenderProducts().then(function () {
     var cat = location.hash.replace('#', '');
