@@ -7,6 +7,15 @@
    · Three List views (ttList): Orders, Customers, Products — search, filters, sort, totals, CSV,
      saved views.
    · window.ttShopify is used by "Ask me" (js/ask-ops.js) for Shopify questions.
+   · Recipe links: each Shopify product is linked to a recipe of Recipes · BOM (same handle by
+     default, or chosen on the Products list; "+ Recipe" creates it), kept in store('shopify_links').
+   · Automatic transfer: every 30 s the dashboard asks the server for orders that changed (Shopify
+     pushes them to the server instantly by webhook). A new, open online order of the last 3 days
+     becomes a Tiny Tummy order "awaiting confirmation" in Sales → Orders, its items mapped to the
+     linked recipes (stock check, requisition if short), with an alert (sound, pop-up, desktop
+     notification, push log) and an Activity Log entry. store('shopify_map') remembers which
+     Shopify order became which order, so nothing is imported twice; a cancellation in Shopify
+     cancels an order still awaiting confirmation or confirmed, otherwise it is noted in its history.
    Loaded before js/dash-ui.js. */
 (function () {
   'use strict';
@@ -60,6 +69,131 @@
     }, function () { S.syncing = false; S.err = 'No connection to the server.'; rerender(); });
   };
   window.shopTab = function (t) { S.tab = t; lsSet(K_TAB, t); render(); };
+
+  /* ── Recipe links: Shopify product ↔ Recipes · BOM ── */
+  function recipes() { return typeof store === 'function' ? store('products').all() : []; }
+  function linkOf(handle) {
+    if (!handle) return '';
+    var l = store('shopify_links').all().filter(function (x) { return x.handle === handle; })[0];
+    if (l) return l.product || '';
+    var p = recipes().filter(function (x) { return x.handle === handle; })[0];
+    return p ? p.id : '';
+  }
+  function guessCat(title, type) {
+    var t = (String(title) + ' ' + String(type || '')).toLowerCase();
+    if (/cake|cupcake|birthday/.test(t)) return 'cakes';
+    if (/baby food|puree|purée|legume|sauce|jam|butter|broth/.test(t)) return 'purees';
+    return 'meals';
+  }
+  function ageOf(title) { var m = String(title).match(/\((\d+)\s*m\+?\)/i); return m ? m[1] + 'M+' : '6M+'; }
+  window.shopSetRecipe = function (handle, pid) {
+    var rows = store('shopify_links').all().filter(function (x) { return x.handle !== handle; });
+    rows.push({ handle: handle, product: pid || '' }); store('shopify_links').save(rows);
+    var r = recipes().filter(function (x) { return x.id === pid; })[0];
+    log('recipe link', handle + ' → ' + (r ? r.name : 'not linked')); toast(r ? 'Linked to the recipe ' + r.name : 'Link removed'); render();
+  };
+  window.shopMakeRecipe = function (handle) {
+    var sp = ((S.data && S.data.products) || []).filter(function (x) { return x.handle === handle; })[0]; if (!sp) return;
+    var list = recipes(), ex = list.filter(function (x) { return x.handle === handle; })[0];
+    if (ex) { shopSetRecipe(handle, ex.id); return; }
+    var p = { id: uid(), handle: handle, name: sp.title.replace(/\s*\(\d+\s*m\+?\)\s*$/i, ''), category: guessCat(sp.title, sp.product_type), age: ageOf(sp.title),
+      price: Number(sp.price_min) || 0, portion_g: 120, batch_portions: 24, from_shopify: true };
+    list.push(p); store('products').save(list);
+    log('recipe created from Shopify', p.name);
+    shopSetRecipe(handle, p.id);
+    toast('Recipe “' + p.name + '” created — add its ingredients and steps in Recipes · BOM');
+  };
+
+  /* ── Automatic transfer of new online orders into Sales → Orders ── */
+  var K_SINCE = 'tt_shopify_since', polling = false;
+  function payTxt(s) { return String(s || '').toLowerCase().replace(/_/g, ' ') || 'payment unknown'; }
+  function nextCode(orders) {
+    var n = orders.length + 42, code = 'TT-2026-0' + n;
+    while (orders.some(function (o) { return o.code === code; })) { n++; code = 'TT-2026-0' + n; }
+    return code;
+  }
+  function notifyDesk(title, body) {
+    try { if (window.Notification && Notification.permission === 'granted') new Notification(title, { body: body, tag: 'tt-shopify-' + title }); } catch (e) {}
+  }
+  window.shopAlertsOn = function () {
+    if (!window.Notification) { alert('This browser does not support desktop notifications.'); return; }
+    Notification.requestPermission().then(function (p) { toast(p === 'granted' ? 'Desktop alerts on for new online orders' : 'Desktop alerts were not allowed'); render(); });
+  };
+  function importOrders(rows) {
+    if (!rows || !rows.length || typeof store !== 'function') return;
+    if (window.pageAllowed && !window.pageAllowed('orders')) return;
+    var map = store('shopify_map').all(), orders = store('orders').all(), products = recipes();
+    var added = [], skipped = [], cancelled = [], changed = false;
+    rows.slice().reverse().forEach(function (so) {   // oldest first, so codes follow arrival
+      var m = map.filter(function (x) { return x.sid === so.id; })[0];
+      if (m) {
+        if (so.cancelled_at && !m.cancelled) {
+          m.cancelled = true; changed = true;
+          var o0 = m.oid && orders.filter(function (x) { return x.id === m.oid; })[0];
+          if (o0) {
+            var early = o0.status === 'new' || o0.status === 'confirmed';
+            if (early) o0.status = 'cancelled';
+            o0.history.push({ at: nowTs(), what: 'Shopify order ' + so.name + ' cancelled in Shopify' + (early ? ' — order cancelled' : ' — already in production, check with the customer') });
+            cancelled.push(o0);
+          }
+        }
+        return;
+      }
+      if (so.cancelled_at || so.fulfillment_status === 'FULFILLED') return;
+      if (Date.now() - new Date(so.created_at).getTime() > 3 * 86400000) return;
+      var items = [], miss = [];
+      (so.line_items || []).forEach(function (l) {
+        var pid = linkOf(l.handle), ok = pid && products.some(function (p) { return p.id === pid; });
+        var label = l.qty + '× ' + l.title + (l.variant && l.variant !== 'Default Title' ? ' (' + l.variant + ')' : '');
+        if (!ok) { miss.push(label); return; }
+        var ex = items.filter(function (i) { return i.product === pid; })[0];
+        if (ex) ex.qty += l.qty; else items.push({ product: pid, qty: l.qty });
+      });
+      if (!items.length) { map.push({ sid: so.id, name: so.name, oid: null, skipped: true, at: Date.now() }); skipped.push({ so: so, miss: miss }); changed = true; return; }
+      var o = { id: uid(), code: nextCode(orders), customer: so.customer_name || 'Online customer', phone: so.phone || '',
+        address: [so.ship_address, so.ship_city].filter(Boolean).join(', '), items: items, status: 'new', agent: null, program: null,
+        steps: [], stage_times: { 'new': Date.now() }, created: day(new Date(so.created_at)), source: 'shopify',
+        shopify: { id: so.id, name: so.name, total: so.total, paid: so.financial_status },
+        history: [{ at: nowTs(), what: 'Order received from the online store — Shopify ' + so.name + ' (' + payTxt(so.financial_status) + ', ' + money(so.total) + ')' }] };
+      if (miss.length) o.history.push({ at: nowTs(), what: '⚠ Not linked to a recipe, not in this order: ' + miss.join(', ') + ' — link them in Shopify Store → Products' });
+      if (so.note) o.history.push({ at: nowTs(), what: 'Customer note: ' + so.note });
+      if (typeof stockGate === 'function') stockGate(o);
+      orders.unshift(o); map.push({ sid: so.id, name: so.name, oid: o.id, at: Date.now() }); added.push(o); changed = true;
+      logAct('Orders', 'import from Shopify', o.code + ' ← ' + so.name + ' — ' + o.customer);
+    });
+    if (!changed) return;
+    store('orders').save(orders); store('shopify_map').save(map);
+    added.forEach(function (o) {
+      if (typeof pushDemo === 'function') pushDemo('New online order 🛍', o.code + ' (Shopify ' + o.shopify.name + ') — ' + o.customer + ' — waiting for confirmation', 'Role · manager');
+      notifyDesk('New online order ' + o.shopify.name, o.customer + ' — ' + money(o.shopify.total) + ' · now ' + o.code + ' in Orders');
+    });
+    skipped.forEach(function (x) {
+      logAct('Orders', 'Shopify order not imported', x.so.name + ' — no item linked to a recipe: ' + x.miss.join(', '));
+      notifyDesk('Online order ' + x.so.name + ' needs you', 'No item is linked to a recipe — link it in Shopify Store → Products, then create the order.');
+    });
+    cancelled.forEach(function (o) { notifyDesk('Online order cancelled', o.code + ' (Shopify ' + o.shopify.name + ')'); });
+    if (added.length || skipped.length || cancelled.length) {
+      if (typeof buzz === 'function') buzz();
+      toast(added.length ? added.length + ' new online order' + (added.length > 1 ? 's' : '') + ' in Orders: ' + added.map(function (o) { return o.code; }).join(', ')
+        : skipped.length ? 'Online order ' + skipped[0].so.name + ' has no item linked to a recipe — see Shopify Store'
+        : 'Online order cancelled: ' + cancelled.map(function (o) { return o.code; }).join(', '));
+    }
+    if (typeof current !== 'undefined' && ['orders', 'overview', 'kitchen', 'shopify'].indexOf(current) >= 0) render();
+  }
+  function poll() {
+    if (polling || !code() || (window.pageAllowed && !window.pageAllowed('orders'))) return;
+    var since = lsGet(K_SINCE) || new Date(Date.now() - 3 * 86400000).toISOString();
+    polling = true;
+    fetch(FN + '?action=orders_since&since=' + encodeURIComponent(since), { headers: { 'x-tt-code': code() } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        polling = false; if (!d || !d.ok) return;
+        importOrders(d.orders || []);
+        lsSet(K_SINCE, new Date(new Date(d.now).getTime() - 5000).toISOString());
+      }, function () { polling = false; });
+  }
+  setTimeout(poll, 2500); setInterval(poll, 30000);
+  window.shopPollNow = poll;
 
   /* ── helpers ── */
   function gidNum(id) { return String(id || '').split('/').pop(); }
@@ -135,7 +269,8 @@
         { k: 'st', l: 'Status', opts: opts(rows, function (p) { return p.status; }, words), test: function (p, v) { return p.status === v; } },
         { k: 'type', l: 'Type', opts: opts(rows, function (p) { return p.product_type; }), test: function (p, v) { return p.product_type === v; } },
         { k: 'stock', l: 'Stock', all: 'Any stock', opts: [['out', 'Out of stock (0 or less)'], ['low', 'Low (1–5)'], ['ok', 'In stock (6+)']],
-          test: function (p, v) { var n = p.total_inventory || 0; return v === 'out' ? n <= 0 : v === 'low' ? n > 0 && n <= 5 : n > 5; } }],
+          test: function (p, v) { var n = p.total_inventory || 0; return v === 'out' ? n <= 0 : v === 'low' ? n > 0 && n <= 5 : n > 5; } },
+        { k: 'rec', l: 'Recipe', all: 'Linked or not', opts: [['yes', 'Linked to a recipe'], ['no', 'Not linked']], test: function (p, v) { return v === 'yes' ? !!linkOf(p.handle) : !linkOf(p.handle); } }],
       cols: [
         { k: 'title', l: 'Product', html: function (p) { return (p.image_url ? '<img src="' + esc(p.image_url) + '&width=80" alt="" loading="lazy" style="width:34px;height:34px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px">' : '') +
             '<b>' + link('/products/' + gidNum(p.id), esc(p.title)) + '</b>'; }, text: function (p) { return p.title; } },
@@ -144,8 +279,14 @@
           text: function (p) { return (p.variants || []).map(function (x) { return x.title + ' ' + (x.sku || ''); }).join('; '); } },
         { k: 'st', l: 'Status', html: function (p) { return chip(words(p.status), p.status === 'ACTIVE' ? '#2e8770' : p.status === 'DRAFT' ? '#c98a1b' : '#8a979e'); }, text: function (p) { return words(p.status); } },
         { k: 'price', l: 'Price', num: true, html: function (p) { return cur(p.price_min) + (p.price_max && p.price_max !== p.price_min ? '–' + cur(p.price_max) : ''); }, text: function (p) { return Number(p.price_min || 0).toFixed(2); }, sort: function (p) { return Number(p.price_min || 0); } },
-        { k: 'inv', l: 'In stock', num: true, html: function (p) { var n = p.total_inventory || 0; return n <= 0 ? chip(String(n), '#b23a48') : n <= 5 ? chip(String(n), '#c98a1b') : '<b>' + n + '</b>'; }, text: function (p) { return p.total_inventory || 0; }, sort: function (p) { return p.total_inventory || 0; } }],
-      foot: function (r) { var n = 0; r.forEach(function (p) { n += Math.max(0, p.total_inventory || 0); }); return '<tr><td><b>' + r.length + ' products</b></td><td colspan="4"></td><td class="num"><b>' + n + '</b></td></tr>'; } });
+        { k: 'inv', l: 'In stock', num: true, html: function (p) { var n = p.total_inventory || 0; return n <= 0 ? chip(String(n), '#b23a48') : n <= 5 ? chip(String(n), '#c98a1b') : '<b>' + n + '</b>'; }, text: function (p) { return p.total_inventory || 0; }, sort: function (p) { return p.total_inventory || 0; } },
+        { k: 'rec', l: 'Recipe (BOM)', html: function (p) {
+            var cur = linkOf(p.handle), h = esc(p.handle).replace(/'/g, '');
+            return '<div class="il-acts" onclick="event.stopPropagation()"><select aria-label="Recipe for ' + esc(p.title) + '" onchange="shopSetRecipe(\'' + h + '\',this.value)"><option value="">— not linked —</option>' +
+              recipes().map(function (r) { return '<option value="' + r.id + '"' + (r.id === cur ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select>' +
+              (cur ? '' : '<button class="btn o s" title="Create a recipe from this product and link it" onclick="shopMakeRecipe(\'' + h + '\')">' + ic('plus') + ' Recipe</button>') + '</div>'; },
+          text: function (p) { var r = recipes().filter(function (x) { return x.id === linkOf(p.handle); })[0]; return r ? r.name : ''; } }],
+      foot: function (r) { var n = 0, l = 0; r.forEach(function (p) { n += Math.max(0, p.total_inventory || 0); if (linkOf(p.handle)) l++; }); return '<tr><td><b>' + r.length + ' products</b></td><td colspan="4"></td><td class="num"><b>' + n + '</b></td><td><b>' + l + '</b> linked</td></tr>'; } });
   }
 
   /* ── page ── */
@@ -162,6 +303,7 @@
     head += '<div class="il-acts">' + (d ? '<span class="muted" title="' + esc(d.last_sync ? dt(d.last_sync.finished_at) : '') + '">Synced ' + esc(ago(d.last_sync && d.last_sync.finished_at)) + '</span>' : '') +
       '<button class="btn o s" onclick="shopReload()"' + (S.loading ? ' disabled' : '') + '>' + ic('refresh') + ' Reload</button>' +
       '<button class="btn p s" onclick="shopSync()"' + (S.syncing ? ' disabled' : '') + '>' + ic('zap') + (S.syncing ? ' Syncing…' : ' Sync now') + '</button>' +
+      (window.Notification && Notification.permission !== 'granted' ? '<button class="btn o s" title="Desktop notification when an online order arrives" onclick="shopAlertsOn()">' + ic('bell') + ' Alerts</button>' : '') +
       '<button class="u-ib" title="Forget the access code on this browser" onclick="shopForget()">' + ic('logout') + '</button></div></div>';
     var err = S.err ? '<div class="panel" style="border-left:4px solid #b23a48"><b>' + esc(S.err) + '</b></div>' : '';
     if (!d) {
@@ -187,7 +329,8 @@
       return '<button class="' + (S.tab === t[0] ? 'on' : '') + '" onclick="shopTab(\'' + t[0] + '\')">' + ic(t[1]) + ' ' + t[2] + ' <span class="muted">' + t[3] + '</span></button>';
     }).join('') + '</div>';
     var body = S.tab === 'customers' ? customersList(C) : S.tab === 'products' ? productsList(P) : ordersList(O);
-    var note = S.tab === 'orders' ? '<p class="muted">Shopify gives this connection the orders of the last 60 days; older orders already synced stay here.</p>' : '';
+    var note = S.tab === 'orders' ? '<p class="muted">New online orders arrive here within seconds and are sent automatically to <b>Sales → Orders</b> (awaiting confirmation), their items mapped to the linked recipes. Shopify gives this connection the orders of the last 60 days; older orders already synced stay here.</p>'
+      : S.tab === 'products' ? '<p class="muted">Link each product to its recipe in <b>Recipes · BOM</b> so online orders use the right ingredients, steps and stock. <b>+ Recipe</b> creates the recipe from the product.</p>' : '';
     return head + err + kpis + tabs + body + note;
   };
 

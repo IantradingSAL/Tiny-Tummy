@@ -1396,9 +1396,7 @@ function render() {
   if (!blocked && AFTER[current]) AFTER[current]();
   decorateKpis(host);
   var u = currentUser();
-  document.getElementById('modebar').innerHTML = CONNECTED
-    ? '🟢 <b>Connected to Supabase.</b> Data shown is stored in this browser until the tt_* tables wiring is enabled in Settings.'
-    : '🧪 <b>Demo mode</b> — every action works and is saved in this browser. Connect Supabase (Settings) + run <b>supabase/schema2_operations.sql</b> to go multi-user with real logins, RLS and push. Signed in as <b>' + esc(u.name) + '</b> (' + esc(u.role) + ') — switch user bottom-left to feel the permissions.';
+  var mb = document.getElementById('modebar'); if (mb) { mb.innerHTML = ''; mb.style.display = 'none'; }
 }
 var RENDER = {}, AFTER = {};
 

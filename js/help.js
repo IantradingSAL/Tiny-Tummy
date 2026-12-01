@@ -62,7 +62,11 @@
       ['How fresh is the data?', 'sync fresh update late new order refresh', 'It syncs by itself every 30 minutes (time shown at the top). <b>Sync now</b> pulls the latest orders right away; <b>Reload</b> just re-reads what is already synced.'],
       ['Why don\'t I see old orders?', 'old orders history 60 days missing', 'Shopify gives this connection the orders of the last 60 days. Orders already synced stay on the page after that.'],
       ['Can I change an order here?', 'edit change fulfil refund cancel shopify', 'No, this page only reads. Tap the order number to open it in Shopify and change it there; the change appears here at the next sync.'],
-      ['What does "to fulfil" mean?', 'fulfil fulfill unfulfilled open send ship', 'Orders not cancelled and not yet marked fulfilled in Shopify. The tile at the top filters the list to them.']] },
+      ['What does "to fulfil" mean?', 'fulfil fulfill unfulfilled open send ship', 'Orders not cancelled and not yet marked fulfilled in Shopify. The tile at the top filters the list to them.'],
+      ['Do online orders go to the kitchen?', 'transfer automatic orders kitchen pipeline import new online', 'Yes. A new online order appears by itself in <b>Sales → Orders</b>, awaiting confirmation, within about 30 seconds, with a sound and a pop-up. Confirm it there as usual.'],
+      ['How do I link a product to its recipe?', 'link recipe bom product ingredients map', 'On the <b>Products</b> tab, pick the recipe in the <b>Recipe (BOM)</b> column, or tap <b>+ Recipe</b> to create it from the product, then add its ingredients and steps in Recipes · BOM.'],
+      ['An online order did not reach Orders', 'missing not imported no recipe skipped', 'None of its items is linked to a recipe. Link them on the <b>Products</b> tab; the order is listed in the Activity Log so you can create it by hand.'],
+      ['How do I get desktop alerts?', 'alert notification desktop sound bell', 'Tap <b>Alerts</b> at the top of this page and allow notifications. Keep the dashboard open in a tab.']] },
     'dash-programs': { title: 'Age programs', intro: 'Subscription meal programs per age band, with weekly plans, enrolments and monthly recurring revenue.', qa: [
       ['How do I enrol a family?', 'enroll enrol add family subscriber', 'Tap <b>Enroll</b> on the program card; use <b>−</b> to remove one.']] },
     'dash-kitchen': { title: 'Kitchen', intro: 'The production floor: each order\'s steps with timers, the station load chart and who is assigned. Steps are assigned automatically.', qa: [

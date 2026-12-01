@@ -22,7 +22,7 @@ chaque page), qui explique chaque page au fil de l'utilisation.
 | V1.0 | version de référence (lancement de la plateforme) | 28/08/2026 |
 | V1.1 | 01/11/2026 – 18/11/2026 | 18/11/2026 |
 | V1.2 | 18/11/2026 – 30/11/2026 — outils de travail du tableau de bord, traçabilité complète, scan des factures, fiche fournisseur, rôles et accès aux pages, RGPD pour les noms des enfants | 18/11/2026 |
-| V1.3 | 01/12/2026 — boutique en ligne connectée : commandes, clients et produits Shopify dans le tableau de bord | 01/12/2026 |
+| V1.3 | 01/12/2026 — boutique en ligne connectée : commandes, clients et produits Shopify dans le tableau de bord ; commandes en ligne transmises automatiquement aux Commandes ; Acheter en ligne sur le site | 01/12/2026 |
 
 Aucune modification n'a été enregistrée en septembre et octobre 2026.
 **Numérotation retenue.** Une version par mois comportant des modifications
@@ -51,6 +51,16 @@ reprises.
   sur le serveur (01/12/2026, #16).
 - **Ask me** répond aux questions Shopify : commandes du jour, à expédier,
   clients, produits en rupture, une commande par son numéro (01/12/2026, #16).
+- **Les commandes en ligne arrivent directement dans le circuit** : Shopify
+  prévient le serveur dès qu'une commande est passée, et elle apparaît dans
+  *Ventes → Commandes* en attente de confirmation, ses articles rattachés aux
+  recettes, avec un son, un message et une alerte sur l'ordinateur
+  (01/12/2026, #17).
+- **Chaque produit Shopify est relié à sa recette** (Recettes · BOM), ou une
+  recette est créée à partir de lui en un clic (01/12/2026, #17).
+- **Acheter en ligne sur le site** : le menu affiche les produits en direct de
+  la boutique avec leurs prix et un bouton *Acheter en ligne* vers le paiement
+  Shopify ; WhatsApp reste disponible (01/12/2026, #17).
 
 **Nouveau en V1.2 — travailler dans le tableau de bord**
 
@@ -170,11 +180,16 @@ perdu et rien n'est partagé.
 ## 2. Site public
 
 - **Menu** : purées (dès 6 mois), finger food (dès 7 mois) et gâteaux, avec
-  filtres par catégorie. Produits et prix viennent de la base ; si elle est
-  injoignable, le catalogue intégré s'affiche. Un produit sans prix n'affiche
+  filtres par catégorie. Produits, prix, photos et disponibilité sont ceux de la
+  boutique en ligne (Shopify), lus en direct ; si elle est injoignable, le
+  catalogue intégré s'affiche. Un produit sans prix n'affiche
   simplement pas de prix.
-- **Commande** : par WhatsApp. Commande avant 15 h pour une livraison le
-  lendemain, partout au Liban sauf le dimanche.
+- **Commande** : **Acheter en ligne** sur chaque produit — directement vers le
+  paiement Shopify pour un produit à une seule option, vers sa page produit pour
+  choisir l'option sinon ; *Épuisé* s'il n'est pas disponible — ou par WhatsApp.
+  Commande avant 15 h pour une livraison le lendemain, partout au Liban sauf le
+  dimanche. Une commande payée en ligne arrive seule dans le tableau de bord
+  (section 12).
 - Bouton **Ask me** sur chaque page : explique la page et répond aux questions
   courantes ; le reste est renvoyé vers WhatsApp.
 - Un lien discret *Tableau de bord* en pied de page ; il est inutilisable sans
@@ -602,6 +617,29 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
   bord ne reçoit les données qu'avec le code d'accès du personnel, les
   garde en mémoire (jamais enregistrées dans le navigateur), et seulement
   pour les personnes ayant la permission *Boutique Shopify*.
+- **Commandes en ligne dans le circuit** : Shopify prévient le serveur dès
+  qu'une commande est créée, modifiée ou annulée (webhooks, signés et
+  vérifiés). Toutes les 30 secondes, chaque tableau de bord ouvert reprend
+  les changements : une nouvelle commande en ligne ouverte des 3 derniers
+  jours devient une commande *en attente de confirmation* dans Ventes →
+  Commandes (client, téléphone, adresse de livraison, articles rattachés aux
+  recettes liées, numéro Shopify, paiement et total dans son historique),
+  passe par le contrôle de stock habituel (demande d'achat si manque) et
+  sonne : son, message, notification sur l'ordinateur (*Alerts* sur la page
+  Boutique Shopify), journal des notifications et journal d'activité. Un
+  article non relié à une recette est noté dans l'historique de la commande ;
+  une commande sans aucun article relié n'est pas créée et déclenche une
+  alerte. Une annulation dans Shopify annule la commande tant qu'elle est en
+  attente de confirmation ou confirmée, sinon elle est notée dans son
+  historique. Chaque commande Shopify n'est transmise qu'une fois.
+- **Liens avec les recettes** : sur *Boutique Shopify → Produits*, chaque
+  produit a sa recette de Recettes · BOM (par défaut celle de même
+  identifiant) ; *+ Recipe* crée la recette à partir du produit (nom,
+  catégorie, âge, prix) pour y ajouter ingrédients et étapes.
+- **Catalogue du site** : une liste publique, en lecture seule, des produits
+  actifs de la boutique (nom, type, prix, photo, disponibilité — aucune donnée
+  client ou commande) alimente le menu du site et ses boutons *Acheter en
+  ligne*.
 - **Reconnexion** : si Shopify le demande un jour (clé retirée, nouvel
   accès), une personne ayant accès à l'administration de la boutique ouvre
   une fois le lien d'approbation de l'application ; le serveur enregistre
@@ -641,6 +679,10 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 - Boutique en ligne connectée : commandes, clients et produits Shopify synchronisés toutes les 30 minutes dans la nouvelle page Ventes → Boutique Shopify, avec vues Liste (recherche, filtres, colonnes triables, totaux, CSV, vues enregistrées), tuiles et Synchroniser (01/12/2026, #16).
 - Nouvelle permission *Boutique Shopify* (responsable par défaut) et code d'accès du personnel ; clé Shopify conservée sur le serveur, à expiration et renouvelée automatiquement, appels autorisés uniquement depuis le réseau du serveur (01/12/2026, #16).
 - Ask me : réponses Shopify — commandes du jour, à expédier, clients par montant dépensé, produits en rupture, une commande par son numéro (01/12/2026, #16).
+- Commandes en ligne transmises automatiquement dans Ventes → Commandes (en attente de confirmation, articles rattachés aux recettes liées, contrôle de stock), signalées instantanément par les webhooks Shopify ; annulation suivie ; alerte par son, message, notification sur l'ordinateur et journal des notifications (01/12/2026, #17).
+- Produits Shopify reliés aux recettes de Recettes · BOM, avec + Recipe pour créer la recette à partir du produit (01/12/2026, #17).
+- Site : menu tiré des produits en direct de la boutique avec Acheter en ligne (paiement Shopify), Épuisé, prix « À partir de » ; WhatsApp conservé (01/12/2026, #17).
+- Tableau de bord : le bandeau du mode démonstration retiré du haut de chaque page (01/12/2026, #17).
 
 ### V1.2 — du 18/11/2026 au 30/11/2026 (mise en service le 18/11/2026)
 

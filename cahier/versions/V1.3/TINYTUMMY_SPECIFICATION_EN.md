@@ -22,7 +22,7 @@ which explains each page as you use it.
 | V1.0 | reference version (platform launch) | 28/08/2026 |
 | V1.1 | 01/11/2026 – 18/11/2026 | 18/11/2026 |
 | V1.2 | 18/11/2026 – 30/11/2026 — dashboard working tools, full activity trace, invoice scanning, supplier file, roles & page access, GDPR for children's names | 18/11/2026 |
-| V1.3 | 01/12/2026 — online store connected: Shopify orders, customers and products in the dashboard | 01/12/2026 |
+| V1.3 | 01/12/2026 — online store connected: Shopify orders, customers and products in the dashboard; online orders sent automatically to Orders; Buy online on the website | 01/12/2026 |
 
 No change was recorded in September and October 2026. **Numbering.** One
 version per month that contains changes (V1.2, V1.3…); a new set of modules
@@ -49,6 +49,15 @@ particular order, customer or invoice) are not.
   (01/12/2026, #16).
 - **Ask me** answers Shopify questions: orders today, to fulfil, customers,
   products out of stock, one order by its number (01/12/2026, #16).
+- **Online orders go straight to the kitchen pipeline**: Shopify tells the
+  server the moment an order is placed, and the order appears in *Sales →
+  Orders* awaiting confirmation, its items mapped to the recipes, with a
+  sound, a pop-up and a desktop alert (01/12/2026, #17).
+- **Each Shopify product is linked to its recipe** (Recipes · BOM), or a
+  recipe is created from it in one click (01/12/2026, #17).
+- **Buy online on the website**: the menu shows the store's live products
+  with prices and a *Buy online* button to the Shopify checkout; WhatsApp
+  stays available (01/12/2026, #17).
 
 **New in V1.2 — working in the dashboard**
 
@@ -155,11 +164,14 @@ data in the browser; nothing is lost and nothing is shared.
 ## 2. Public website
 
 - **Menu**: purees (6 months +), finger food (7 months +) and cakes, with
-  category filters. Products and prices come from the database; if it cannot be
-  reached, the built-in catalogue is shown. A product without a price simply
-  shows no price.
-- **Ordering**: through WhatsApp. Order before 3:00 PM for next-day delivery,
-  everywhere in Lebanon except Sundays.
+  category filters. The products, prices, photos and availability are those of
+  the online store (Shopify), read live; if it cannot be reached, the built-in
+  catalogue is shown. A product without a price simply shows no price.
+- **Ordering**: **Buy online** on each product — straight to the Shopify
+  checkout for a product with one option, to its product page to choose the
+  option otherwise; *Sold out* when unavailable — or through WhatsApp. Order
+  before 3:00 PM for next-day delivery, everywhere in Lebanon except Sundays.
+  An order paid online reaches the dashboard by itself (section 12).
 - **Ask me** button on every page: explains the page and answers common
   questions; anything else is sent to WhatsApp.
 - A discreet *Staff dashboard* link in the footer; the dashboard is useless
@@ -537,6 +549,26 @@ Each order, client, recipe or ingredient in the answer is a link to it.
   the dashboard receives the data only with the staff access code, keeps it
   in memory (never saved in the browser), and only for people with the
   *Shopify store* permission.
+- **Online orders into the pipeline**: Shopify notifies the server the
+  moment an order is created, updated or cancelled (webhooks, signed and
+  checked). Every 30 seconds each open dashboard picks up the changes: a
+  new, open online order of the last 3 days becomes an order *awaiting
+  confirmation* in Sales → Orders (customer, phone, delivery address, items
+  mapped to the linked recipes, Shopify number, payment and total in its
+  history), goes through the usual stock check (requisition if short) and
+  rings: sound, pop-up, desktop notification (*Alerts* on the Shopify Store
+  page), push log and Activity Log. An item not linked to a recipe is listed
+  in the order's history; an order with no linked item is not created and
+  raises an alert instead. A cancellation in Shopify cancels the order while
+  it is awaiting confirmation or confirmed, otherwise it is written in its
+  history. Each Shopify order is transferred only once.
+- **Recipe links**: on *Shopify Store → Products* each product has its
+  recipe of Recipes · BOM (the recipe with the same handle by default);
+  *+ Recipe* creates the recipe from the product (name, category, age,
+  price) for its ingredients and steps to be added.
+- **Website catalogue**: a public, read-only list of the store's active
+  products (name, type, price, photo, availability — no customer or order
+  data) feeds the website menu and its *Buy online* buttons.
 - **Reconnecting**: if Shopify ever asks for it (key withdrawn, new
   access), a person with access to the store's admin opens the app's
   approval link once; the server stores the new key by itself.
@@ -575,6 +607,10 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 - Online store connected: Shopify orders, customers and products synced every 30 minutes into the new page Sales → Shopify Store, with List views (search, filters, sortable columns, totals, CSV, saved views), tiles and Sync now (01/12/2026, #16).
 - New permission *Shopify store* (manager by default) and staff access code; Shopify key kept on the server, expiring and renewed automatically, calls allowed only from the server's network (01/12/2026, #16).
 - Ask me: Shopify answers — orders today, to fulfil, customers by spend, products out of stock, one order by its number (01/12/2026, #16).
+- Online orders transferred automatically into Sales → Orders (awaiting confirmation, items mapped to the linked recipes, stock check), notified instantly by Shopify webhooks; cancellation followed; alert by sound, pop-up, desktop notification and push log (01/12/2026, #17).
+- Shopify products linked to the recipes of Recipes · BOM, with + Recipe to create the recipe from the product (01/12/2026, #17).
+- Website: menu from the store's live products with Buy online (Shopify checkout), Sold out, From prices; WhatsApp kept (01/12/2026, #17).
+- Dashboard: the demonstration-mode banner removed from the top of every page (01/12/2026, #17).
 
 ### V1.2 — from 18/11/2026 to 30/11/2026 (live on 18/11/2026)
 

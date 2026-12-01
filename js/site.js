@@ -1,4 +1,13 @@
-/* Shared page behavior: nav toggle, product card rendering, image fallback. */
+/* Shared page behavior: nav toggle, product card rendering, image fallback.
+   Products come from the live online store (Shopify, tinytummylb.com) through the public,
+   read-only catalog of the Supabase function tt-shopify (active products only: name, price,
+   photo, availability — no customer data). Each card has "Buy online": one-option products go
+   straight to Shopify checkout (cart link), others open the product page to choose the option.
+   Orders placed there reach the operations dashboard automatically. If the catalog cannot be
+   reached, the static list (js/products-data.js) is shown with WhatsApp ordering, as before. */
+
+var TT_SHOP = 'https://www.tinytummylb.com';
+var TT_CATALOG = 'https://onjbwhkmmtqnymhjnplw.supabase.co/functions/v1/tt-shopify?action=catalog';
 
 function ttNavToggle() {
   var links = document.querySelector('nav.links');
@@ -31,7 +40,43 @@ function ttWaLink(productName) {
 function ttPrice(p) {
   return (p.price === null || p.price === undefined || p.price === '')
     ? ''
-    : '<span class="price">$' + Number(p.price).toFixed(2) + '</span>';
+    : '<span class="price">' + (p.priceTo && Number(p.priceTo) > Number(p.price) ? 'From ' : '') + '$' + Number(p.price).toFixed(2) + '</span>';
+}
+
+function ttEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function ttCatOf(title, type) {
+  var t = (String(title) + ' ' + String(type || '')).toLowerCase();
+  if (/cake|cupcake|birthday/.test(t)) return 'cakes';
+  if (/baby food|puree|purée|legume|sauce|jam|butter|broth/.test(t)) return 'purees';
+  return 'meals';
+}
+
+/* Live catalog from the online store; null when it cannot be reached. */
+async function ttLoadCatalog() {
+  try {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = ctl && setTimeout(function () { ctl.abort(); }, 7000);
+    var r = await fetch(TT_CATALOG, ctl ? { signal: ctl.signal } : {});
+    if (timer) clearTimeout(timer);
+    var d = await r.json();
+    if (!d || !d.ok || !d.products || !d.products.length) return null;
+    var known = {};
+    (window.TT_PRODUCTS || []).forEach(function (p) { known[p.handle] = p; });
+    var store = d.store || TT_SHOP;
+    return d.products.map(function (s) {
+      var k = known[s.handle] || {}, age = (String(s.title).match(/\((\d+)\s*m\+?\)/i) || [])[1];
+      var one = (s.variants || []).length === 1 && s.variants[0].id;
+      return {
+        handle: s.handle, name: String(s.title).replace(/\s*\(\d+\s*m\+?\)\s*$/i, ''), category: k.category || ttCatOf(s.title, s.type),
+        age: k.age || (age ? age + 'M+' : ''), price: s.price, priceTo: s.price_max, desc: k.desc || '',
+        image: s.image ? s.image + (s.image.indexOf('?') >= 0 ? '&' : '?') + 'width=600' : 'images/' + s.handle + '.jpg',
+        available: !!s.available,
+        buy: one ? store + '/cart/' + s.variants[0].id + ':1' : store + '/products/' + s.handle,
+        choose: !one
+      };
+    });
+  } catch (e) { return null; }
 }
 
 function ttProductCard(p) {
@@ -39,13 +84,17 @@ function ttProductCard(p) {
   card.className = 'card';
   card.dataset.category = p.category;
   card.innerHTML =
-    '<div class="photo"><img loading="lazy" alt="' + p.name + '"></div>' +
+    '<div class="photo"><img loading="lazy" alt="' + ttEsc(p.name) + '"></div>' +
     '<div class="body">' +
-    '  <div class="meta"><h3>' + p.name + '</h3><span class="tag">' + (p.age || '') + '</span></div>' +
-    '  <p class="desc">' + (p.desc || '') + '</p>' +
+    '  <div class="meta"><h3>' + ttEsc(p.name) + '</h3>' + (p.age ? '<span class="tag">' + ttEsc(p.age) + '</span>' : '') + '</div>' +
+    (p.desc ? '  <p class="desc">' + p.desc + '</p>' : '') +
     '  <div class="meta">' + ttPrice(p) +
-    '    <div class="actions"><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="' +
-    ttWaLink(p.name) + '">Order on WhatsApp</a></div>' +
+    '    <div class="actions">' +
+    (p.buy ? (p.available
+      ? '<a class="btn btn-primary btn-sm" href="' + ttEsc(p.buy) + '" rel="noopener">' + (p.choose ? 'Choose &amp; buy' : 'Buy online') + '</a> '
+      : '<span class="btn btn-sm" aria-disabled="true" style="opacity:.55;cursor:default">Sold out</span> ') : '') +
+    '<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="' +
+    ttWaLink(p.name) + '">' + (p.buy ? 'WhatsApp' : 'Order on WhatsApp') + '</a></div>' +
     '  </div>' +
     '</div>';
   var img = card.querySelector('img');
@@ -59,8 +108,8 @@ async function ttRenderProducts(opts) {
   opts = opts || {};
   var grid = document.getElementById('product-grid');
   if (!grid) return;
-  var products = await ttLoadProducts();
-  if (opts.limit) products = products.slice(0, opts.limit);
+  var products = (await ttLoadCatalog()) || (await ttLoadProducts());
+  if (opts.limit) products = products.filter(function (p) { return p.available !== false; }).slice(0, opts.limit);
 
   function draw(cat) {
     grid.innerHTML = '';
