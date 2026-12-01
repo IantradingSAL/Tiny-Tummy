@@ -57,7 +57,8 @@ reprises.
   recettes, avec un son, un message et une alerte sur l'ordinateur
   (01/12/2026, #17).
 - **Chaque produit Shopify est relié à sa recette** (Recettes · BOM), ou une
-  recette est créée à partir de lui en un clic (01/12/2026, #17).
+  recette est créée à partir de lui en un clic (01/12/2026, #17) ; depuis le
+  01/12/2026, chaque produit actif est relié automatiquement (#18).
 - **Acheter en ligne sur le site** : le menu affiche les produits en direct de
   la boutique avec leurs prix et un bouton *Acheter en ligne* vers le paiement
   Shopify ; WhatsApp reste disponible (01/12/2026, #17).
@@ -628,14 +629,18 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
   sonne : son, message, notification sur l'ordinateur (*Alerts* sur la page
   Boutique Shopify), journal des notifications et journal d'activité. Un
   article non relié à une recette est noté dans l'historique de la commande ;
-  une commande sans aucun article relié n'est pas créée et déclenche une
-  alerte. Une annulation dans Shopify annule la commande tant qu'elle est en
+  l'article d'un produit encore sans recette voit sa recette créée à
+  l'arrivée, si bien qu'aucune commande n'est laissée de côté. Une annulation dans Shopify annule la commande tant qu'elle est en
   attente de confirmation ou confirmée, sinon elle est notée dans son
   historique. Chaque commande Shopify n'est transmise qu'une fois.
-- **Liens avec les recettes** : sur *Boutique Shopify → Produits*, chaque
-  produit a sa recette de Recettes · BOM (par défaut celle de même
-  identifiant) ; *+ Recipe* crée la recette à partir du produit (nom,
-  catégorie, âge, prix) pour y ajouter ingrédients et étapes.
+- **Liens avec les recettes** : chaque produit Shopify actif est relié
+  automatiquement à une recette de Recettes · BOM — celle de même
+  identifiant ou de même nom, sinon une recette créée à partir du produit
+  (nom, catégorie, âge, prix) dont on ajoute ensuite ingrédients et étapes —
+  à chaque chargement des données de la boutique ; *Link all products to
+  recipes* sur *Boutique Shopify → Produits* le fait d'un coup. Un lien se
+  change dans la colonne *Recipe (BOM)* ; un produit mis *non relié* à la main
+  le reste.
 - **Catalogue du site** : une liste publique, en lecture seule, des produits
   actifs de la boutique (nom, type, prix, photo, disponibilité — aucune donnée
   client ou commande) alimente le menu du site et ses boutons *Acheter en
@@ -683,6 +688,7 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 - Produits Shopify reliés aux recettes de Recettes · BOM, avec + Recipe pour créer la recette à partir du produit (01/12/2026, #17).
 - Site : menu tiré des produits en direct de la boutique avec Acheter en ligne (paiement Shopify), Épuisé, prix « À partir de » ; WhatsApp conservé (01/12/2026, #17).
 - Tableau de bord : le bandeau du mode démonstration retiré du haut de chaque page (01/12/2026, #17).
+- Chaque produit Shopify actif relié automatiquement à une recette (même identifiant ou même nom, sinon une recette créée à partir du produit), bouton Link all products to recipes ; l'article d'une commande en ligne sans recette voit sa recette créée à l'arrivée au lieu que la commande soit laissée de côté (01/12/2026, #18).
 
 ### V1.2 — du 18/11/2026 au 30/11/2026 (mise en service le 18/11/2026)
 

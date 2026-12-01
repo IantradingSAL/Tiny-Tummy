@@ -54,7 +54,8 @@ particular order, customer or invoice) are not.
   Orders* awaiting confirmation, its items mapped to the recipes, with a
   sound, a pop-up and a desktop alert (01/12/2026, #17).
 - **Each Shopify product is linked to its recipe** (Recipes · BOM), or a
-  recipe is created from it in one click (01/12/2026, #17).
+  recipe is created from it in one click (01/12/2026, #17); since
+  01/12/2026 every active product is linked automatically (#18).
 - **Buy online on the website**: the menu shows the store's live products
   with prices and a *Buy online* button to the Shopify checkout; WhatsApp
   stays available (01/12/2026, #17).
@@ -558,14 +559,17 @@ Each order, client, recipe or ingredient in the answer is a link to it.
   history), goes through the usual stock check (requisition if short) and
   rings: sound, pop-up, desktop notification (*Alerts* on the Shopify Store
   page), push log and Activity Log. An item not linked to a recipe is listed
-  in the order's history; an order with no linked item is not created and
-  raises an alert instead. A cancellation in Shopify cancels the order while
+  in the order's history; an item of a product that has no recipe yet gets
+  its recipe created on arrival, so no order is left out. A cancellation in Shopify cancels the order while
   it is awaiting confirmation or confirmed, otherwise it is written in its
   history. Each Shopify order is transferred only once.
-- **Recipe links**: on *Shopify Store → Products* each product has its
-  recipe of Recipes · BOM (the recipe with the same handle by default);
-  *+ Recipe* creates the recipe from the product (name, category, age,
-  price) for its ingredients and steps to be added.
+- **Recipe links**: every active Shopify product is linked to a recipe of
+  Recipes · BOM automatically — the recipe with the same handle or name, else
+  a recipe created from the product (name, category, age, price) whose
+  ingredients and steps are then added — each time the store's data is
+  loaded; *Link all products to recipes* on *Shopify Store → Products* does
+  it at once. A link can be changed in the *Recipe (BOM)* column; a product
+  set to *not linked* by hand stays so.
 - **Website catalogue**: a public, read-only list of the store's active
   products (name, type, price, photo, availability — no customer or order
   data) feeds the website menu and its *Buy online* buttons.
@@ -611,6 +615,7 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 - Shopify products linked to the recipes of Recipes · BOM, with + Recipe to create the recipe from the product (01/12/2026, #17).
 - Website: menu from the store's live products with Buy online (Shopify checkout), Sold out, From prices; WhatsApp kept (01/12/2026, #17).
 - Dashboard: the demonstration-mode banner removed from the top of every page (01/12/2026, #17).
+- Every active Shopify product linked to a recipe automatically (same handle or name, else a recipe created from the product), Link all products to recipes button; an online order item without a recipe gets one created on arrival instead of the order being left out (01/12/2026, #18).
 
 ### V1.2 — from 18/11/2026 to 30/11/2026 (live on 18/11/2026)
 

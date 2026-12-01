@@ -7,8 +7,11 @@
    · Three List views (ttList): Orders, Customers, Products — search, filters, sort, totals, CSV,
      saved views.
    · window.ttShopify is used by "Ask me" (js/ask-ops.js) for Shopify questions.
-   · Recipe links: each Shopify product is linked to a recipe of Recipes · BOM (same handle by
-     default, or chosen on the Products list; "+ Recipe" creates it), kept in store('shopify_links').
+   · Recipe links: every active Shopify product is linked to a recipe of Recipes · BOM — the
+     recipe with the same handle or name, else a recipe created from the product — automatically
+     when the data loads ("Link all products to recipes" does it on demand); the link can be
+     changed on the Products list or set to "not linked" (then kept). store('shopify_links').
+     An online order item without a recipe gets one created on arrival, so no order is skipped.
    · Automatic transfer: every 30 s the dashboard asks the server for orders that changed (Shopify
      pushes them to the server instantly by webhook). A new, open online order of the last 3 days
      becomes a Tiny Tummy order "awaiting confirmation" in Sales → Orders, its items mapped to the
@@ -45,7 +48,7 @@
       S.loading = false;
       if (d.status === 401) { lsSet(K_CODE, ''); S.data = null; S.err = 'That access code is not valid. Enter it again.'; }
       else if (!d.ok) S.err = d.error || 'Could not load the Shopify data.';
-      else S.data = d;
+      else { S.data = d; linkAll(true); }
       rerender(); return S.data;
     }, function () { S.loading = false; S.err = 'No connection to the server. Check the internet and try again.'; rerender(); return null; });
   }
@@ -91,6 +94,49 @@
     rows.push({ handle: handle, product: pid || '' }); store('shopify_links').save(rows);
     var r = recipes().filter(function (x) { return x.id === pid; })[0];
     log('recipe link', handle + ' → ' + (r ? r.name : 'not linked')); toast(r ? 'Linked to the recipe ' + r.name : 'Link removed'); render();
+  };
+  function normName(t) { return String(t || '').toLowerCase().replace(/\s*\(\d+\s*m\+?\)\s*$/i, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  /* The recipe of a Shopify product: its link, else the recipe with the same handle or name,
+     else a new recipe made from the product. Records the link. Returns the recipe id. */
+  function ensureRecipe(handle, title, type, price, list) {
+    if (!handle) return '';
+    var links = store('shopify_links').all(), row = links.filter(function (x) { return x.handle === handle; })[0];
+    list = list || recipes();
+    if (row && row.product && list.some(function (r) { return r.id === row.product; })) return row.product;
+    var nn = normName(title);
+    var r = list.filter(function (x) { return x.handle === handle; })[0] || list.filter(function (x) { return nn && normName(x.name) === nn; })[0];
+    var created = false;
+    if (!r) {
+      r = { id: uid(), handle: handle, name: String(title || handle).replace(/\s*\(\d+\s*m\+?\)\s*$/i, ''), category: guessCat(title, type), age: ageOf(title),
+        price: Number(price) || 0, portion_g: 120, batch_portions: 24, from_shopify: true };
+      list.push(r); store('products').save(list); created = true;
+    }
+    links = links.filter(function (x) { return x.handle !== handle; }); links.push({ handle: handle, product: r.id, auto: true });
+    store('shopify_links').save(links);
+    if (created) log('recipe created from Shopify', r.name);
+    return r.id;
+  }
+  /* Link every active Shopify product that has no link yet (a product set to "not linked" by
+     hand is left as it is). quiet: no pop-up when nothing changed. */
+  function linkAll(quiet) {
+    var P = ((S.data && S.data.products) || []).filter(function (p) { return p.status === 'ACTIVE'; });
+    if (!P.length || typeof store !== 'function') return 0;
+    var links = store('shopify_links').all(), list = recipes(), before = list.length, n = 0;
+    P.forEach(function (p) {
+      var row = links.filter(function (x) { return x.handle === p.handle; })[0];
+      if (row && (row.product === '' && !row.auto)) return;            // unlinked on purpose
+      if (row && row.product && list.some(function (r) { return r.id === row.product; })) return;
+      ensureRecipe(p.handle, p.title, p.product_type, p.price_min, list); n++;
+      links = store('shopify_links').all();
+    });
+    var made = recipes().length - before;
+    if (n) { log('link all products to recipes', n + ' linked, ' + made + ' recipes created'); }
+    if (n || !quiet) toast(n ? n + ' products linked to recipes (' + made + ' new recipe' + (made === 1 ? '' : 's') + ' — add their ingredients and steps in Recipes · BOM)' : 'Every active product is already linked to a recipe');
+    return n;
+  }
+  window.shopLinkAll = function () {
+    if (!S.data) { load().then(function () { linkAll(false); render(); }); return; }
+    linkAll(false); render();
   };
   window.shopMakeRecipe = function (handle) {
     var sp = ((S.data && S.data.products) || []).filter(function (x) { return x.handle === handle; })[0]; if (!sp) return;
@@ -144,6 +190,9 @@
       var items = [], miss = [];
       (so.line_items || []).forEach(function (l) {
         var pid = linkOf(l.handle), ok = pid && products.some(function (p) { return p.id === pid; });
+        if (!ok && l.handle && !store('shopify_links').all().some(function (x) { return x.handle === l.handle && x.product === '' && !x.auto; })) {
+          pid = ensureRecipe(l.handle, l.title, null, l.price); products = recipes(); ok = !!pid;
+        }
         var label = l.qty + '× ' + l.title + (l.variant && l.variant !== 'Default Title' ? ' (' + l.variant + ')' : '');
         if (!ok) { miss.push(label); return; }
         var ex = items.filter(function (i) { return i.product === pid; })[0];
@@ -330,7 +379,7 @@
     }).join('') + '</div>';
     var body = S.tab === 'customers' ? customersList(C) : S.tab === 'products' ? productsList(P) : ordersList(O);
     var note = S.tab === 'orders' ? '<p class="muted">New online orders arrive here within seconds and are sent automatically to <b>Sales → Orders</b> (awaiting confirmation), their items mapped to the linked recipes. Shopify gives this connection the orders of the last 60 days; older orders already synced stay here.</p>'
-      : S.tab === 'products' ? '<p class="muted">Link each product to its recipe in <b>Recipes · BOM</b> so online orders use the right ingredients, steps and stock. <b>+ Recipe</b> creates the recipe from the product.</p>' : '';
+      : S.tab === 'products' ? '<p><button class="btn p s" onclick="shopLinkAll()">' + ic('check') + ' Link all products to recipes</button></p><p class="muted">Every active product is linked to its recipe automatically (same name, or a new recipe made from the product); a product set to <i>not linked</i> by hand stays as it is. Link each product to its recipe in <b>Recipes · BOM</b> so online orders use the right ingredients, steps and stock. <b>+ Recipe</b> creates the recipe from the product.</p>' : '';
     return head + err + kpis + tabs + body + note;
   };
 
