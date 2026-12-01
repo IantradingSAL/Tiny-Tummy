@@ -10,6 +10,8 @@
      a client's name ("Rana")          → their orders, cases and phone
      a product ("Heartbeet")           → open orders containing it + its recipe
      an ingredient ("carrots")         → stock and lots, opens Inventory
+     "shopify" / "online orders" / "#1042" → the online store (Shopify Store page): orders today,
+                                         to fulfil, customers, out-of-stock products, one order
    Uses the dashboard's own data and respects module permissions.
    js/help.js calls window.ttOpsAsk(question) before its page Q&A. */
 (function () {
@@ -156,6 +158,56 @@
       ' · <a href="#" onclick="ttGoPage(\'inventory\');invLedgerFor(\'' + g.id + '\');return false">Its ledger (used, received, counted)</a>';
   }
 
+  /* ── Shopify (online store) — data from js/shopify.js ── */
+  window.ttGoShopify = function (tab, filt) {
+    if (!allowed('shopify')) return;
+    if (filt) { TLS[filt[0]] = TLS[filt[0]] || { q: '', f: {}, sort: '', dir: 1 }; TLS[filt[0]].f[filt[1]] = filt[2]; }
+    if (tab) shopTab(tab); nav('shopify');
+  };
+  function shopLink(label, tab, filt) {
+    return '<a href="#" onclick="ttGoShopify(\'' + (tab || '') + '\'' + (filt ? ',[\'' + filt.join('\',\'') + '\']' : '') + ');return false">' + label + '</a>';
+  }
+  function shopOrderLine(o) {
+    return '<li><a href="' + ttShopify.adminUrl('orders', o.id) + '" target="_blank" rel="noopener">' + esc(o.name) + '</a> · <b>' + esc(o.customer_name || '—') + '</b> — ' +
+      esc(ttShopify.itemsText(o)) + ' <span style="color:#64808e">(' + money(o.total) + ', ' + esc(String(o.fulfillment_status || '').toLowerCase().replace(/_/g, ' ')) + ')</span></li>';
+  }
+  function shopify(q) {
+    if (!allowed('shopify')) return noAccess('Shopify Store');
+    var S = window.ttShopify;
+    if (!S || !S.hasCode()) return 'The Shopify data needs the access code. ' + shopLink('Open the Shopify Store page') + ' and enter it once.';
+    var d = S.data();
+    if (!d) { S.load(); return 'Loading the Shopify data… ask again in a few seconds, or ' + shopLink('open the Shopify Store page') + '.'; }
+    var O = d.orders || [], C = d.customers || [], P = d.products || [];
+    var num = q.match(/#\s?(\d{3,6})\b/) || q.match(/(?:order|commande)\s*(\d{4,6})\b/);
+    if (num) {
+      var o = O.filter(function (x) { return String(x.name).replace(/\D/g, '') === num[1]; })[0];
+      if (o) return '<b>Shopify order ' + esc(o.name) + '</b> · ' + esc(S.dt(o.created_at)) + '<ul style="margin:4px 0 0 16px;padding:0">' + shopOrderLine(o) + '</ul>' +
+        (o.ship_address || o.ship_city ? 'Delivery: ' + esc([o.ship_address, o.ship_city].filter(Boolean).join(', ')) + '<br>' : '') +
+        (o.phone ? 'Phone: <a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + '</a><br>' : '') +
+        (o.note ? 'Note: ' + esc(o.note) + '<br>' : '') + 'Payment: ' + esc(String(o.financial_status || '').toLowerCase()) + '.';
+    }
+    if (has(q, ['customer', 'client'])) {
+      var top = C.slice().sort(function (a, b) { return (b.amount_spent || 0) - (a.amount_spent || 0); }).slice(0, 5);
+      return list('Shopify customers: ' + C.length + ' — top 5 by spend', top.map(function (c) {
+        return '<li><a href="' + S.adminUrl('customers', c.id) + '" target="_blank" rel="noopener">' + esc(c.name || '—') + '</a> · ' + (c.orders_count || 0) + ' orders · ' + money(c.amount_spent) + '</li>';
+      }), shopLink('All customers', 'customers'));
+    }
+    if (has(q, ['product', 'stock', 'inventory', 'out of'])) {
+      var out = P.filter(function (p) { return p.status === 'ACTIVE' && (p.total_inventory || 0) <= 0; });
+      return list('Active Shopify products out of stock (' + out.length + ' of ' + P.length + ')', out.slice(0, 15).map(function (p) {
+        return '<li><a href="' + S.adminUrl('products', p.id) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a></li>';
+      }), shopLink('All products', 'products', ['shopify-products', 'stock', 'out']));
+    }
+    var open = O.filter(S.orderOpen), td = O.filter(function (o) { return !o.cancelled_at && S.isToday(o.created_at); });
+    if (has(q, ['fulfil', 'fulfill', 'to send', 'to ship', 'pending', 'open', 'unfulfilled', 'prepar'])) {
+      return list('Shopify orders to fulfil (' + open.length + ')', open.slice(0, 15).map(shopOrderLine), shopLink('Show them', 'orders', ['shopify-orders', 'ful', 'open']));
+    }
+    var last = d.last_sync && d.last_sync.finished_at;
+    return list('Shopify orders today (' + td.length + ')', td.slice(0, 15).map(shopOrderLine)) +
+      list('To fulfil: ' + open.length + ' · customers: ' + C.length + ' · products: ' + P.length, []) .replace('<br>None right now.', '') +
+      '<span style="color:#64808e">Synced ' + (last ? esc(S.dt(last)) : 'never') + '.</span> ' + shopLink('Open the Shopify Store page', 'orders');
+  }
+
   /* ── router ── */
   function has(q, words) { return words.some(function (w) { return new RegExp('(^|[^a-z])' + w).test(q); }); }
   window.ttOpsAsk = function (raw) {
@@ -173,6 +225,7 @@
       if (c) { window.ttGoCase(c.id); return 'Opening case <b>' + esc(c.code) + '</b> · ' + esc(c.customer).replace(/\.$/, '') + '.'; }
     }
 
+    if (has(q, ['shopify', 'online', 'website', 'web order', 'web shop', 'e-shop', 'eshop']) || /#\s?\d{4,6}\b/.test(q)) return shopify(q);
     if (has(q, ['cahier', 'specification', 'spec ', 'protocol'])) {
       if (!allowed('cahier')) return noAccess('cahier des charges');
       nav('cahier'); return 'Opening the <b>Cahier des charges</b> — current version in French and English, with every previous version.';

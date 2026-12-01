@@ -1,13 +1,13 @@
 ---
 title: "Tiny Tummy — Specification (Cahier des charges)"
-version: "V1.2"
-date: "18/11/2026"
+version: "V1.3"
+date: "01/12/2026"
 lang: en
 ---
 
 # Tiny Tummy — Specification / System protocol
 
-**Version V1.2 — 18/11/2026** · replaces V1.1 of 18/11/2026
+**Version V1.3 — 01/12/2026** · replaces V1.2 of 18/11/2026
 
 This document describes, in plain words, **how the Tiny Tummy platform works
 from end to end**: the public website, the Family Portal and the operations
@@ -21,7 +21,8 @@ which explains each page as you use it.
 |---|---|---|
 | V1.0 | reference version (platform launch) | 28/08/2026 |
 | V1.1 | 01/11/2026 – 18/11/2026 | 18/11/2026 |
-| V1.2 | 18/11/2026 — dashboard working tools, full activity trace, invoice scanning, supplier file, roles & page access, GDPR for children's names | 18/11/2026 |
+| V1.2 | 18/11/2026 – 30/11/2026 — dashboard working tools, full activity trace, invoice scanning, supplier file, roles & page access, GDPR for children's names | 18/11/2026 |
+| V1.3 | 01/12/2026 — online store connected: Shopify orders, customers and products in the dashboard | 01/12/2026 |
 
 No change was recorded in September and October 2026. **Numbering.** One
 version per month that contains changes (V1.2, V1.3…); a new set of modules
@@ -36,6 +37,18 @@ particular order, customer or invoice) are not.
 ---
 
 # Part A — What changed since V1.0 (28/08/2026)
+
+**New in V1.3 — online store (Shopify)**
+
+- **The online store is connected to the dashboard**: the orders, customers
+  and products of the Shopify store (tinytummylb.com) are synced every 30
+  minutes into a new page, *Sales → Shopify Store*, with List views,
+  filters, totals and CSV (01/12/2026, #16).
+- **Protected access**: the page needs the permission *Shopify store* and a
+  staff access code; the data is read-only and stays on the server
+  (01/12/2026, #16).
+- **Ask me** answers Shopify questions: orders today, to fulfil, customers,
+  products out of stock, one order by its number (01/12/2026, #16).
 
 **New in V1.2 — working in the dashboard**
 
@@ -118,7 +131,7 @@ particular order, customer or invoice) are not.
 
 ---
 
-# Part B — The system today (V1.2)
+# Part B — The system today (V1.3)
 
 ## 1. What the system is
 
@@ -127,6 +140,9 @@ sign-in and file storage at Supabase (Postgres + Auth + Storage):
 
 - **Public website** — Home, Menu, Why Us, How It Works, Contact. Ordering
   goes through WhatsApp.
+- **Online store** — the Shopify shop (tinytummylb.com), where customers
+  order and pay online; its orders, customers and products are read by the
+  dashboard (section 12).
 - **Family Portal** — the parents' space: each child's food and growth
   record, shared with their doctor.
 - **Operations dashboard** — the staff's tool for the whole business: orders,
@@ -176,6 +192,7 @@ The menu is grouped by trade:
 |---|---|---|
 | — | Overview | Today across the operation, advisor tips, records waiting for me |
 | Sales | Orders | Order pipeline: stage tiles, Board, and List (search, period, driver, sort; customer, child and allergy STOP, items, stage, kitchen progress, batch lot, driver and ETA, value, cost, margin; totals; CSV; link to the stock the order used) |
+| Sales | Shopify Store | The online store, synced from Shopify every 30 minutes: Orders (number and date, customer and phone, items, delivery address, payment, fulfilment, total; filters: period, *to fulfil*, payment, city, cancelled), Customers (phone, email, city, customer since, orders, spent; filters: number of orders, city, contact, joined) and Products (type, variants, status, price, stock; filters: status, type, stock level); tiles: orders of the last 7 days, revenue of the last 30 days, orders to fulfil, customers, active products out of stock; *Sync now*; each number opens the record in Shopify |
 | Sales | Age Programs | Programmes by age of the child |
 | Production | Kitchen | Board (like the Orders board, a ticket rail: one column per station in process order — Prep, Cooking, Assembly, Portioning, Chilling, Packaging, QC — with the minutes queued; each order is one ticket in the column of its current step, numbered by arrival so they are handed on one by one; the ticket shows the current task with its person, timer, Start / Done / Snooze, then the coming steps with their person and minutes, progress and the next-step button), Tickets (the restaurant rail: the same tickets side by side from left to right in arrival order, one per order, each headed by its current station; drag a ticket onto another, or use the arrows, to change the queue order — kept for everyone, numbered again on Board and Tickets, recorded on the order and in the Activity Log), Detail (one full panel per order: timeline, clocks, CCP readings) and List (one row per step of every order in production: order and items, allergy STOP, step and CCP, station, person, planned minutes, status and timer; filters to do / running / overdue / done, person or *my steps*, station; Start, Done and Undo on the row; totals: steps, running, overdue, minutes still to do) |
 | Production | Recipes · BOM | Ingredients, process steps, full cost |
@@ -200,7 +217,10 @@ answer, within the modules their role allows:
 - a **client's name**: their orders, cases and phone; a **product**: open
   orders containing it and its recipe; an **ingredient**: stock and lots
   (next out first);
-- an **order or case number** (TT-2026-041, 041, CF-2026-002) opens it.
+- an **order or case number** (TT-2026-041, 041, CF-2026-002) opens it;
+- **Shopify** (*shopify*, *online orders*, a Shopify order number such as
+  #1042): orders today, to fulfil, customers by spend, products out of
+  stock, or that one order with its items, address and payment.
 
 Each order, client, recipe or ingredient in the answer is a link to it.
 
@@ -445,6 +465,11 @@ Each order, client, recipe or ingredient in the answer is a link to it.
   queue order — on Board (two columns: now / coming), Tickets, List and
   Detail. *Kitchen* itself shows every station.
 - A super admin can work *as* another user; both identities are logged.
+- **Shopify Store**: permission *Shopify store (online orders, customers,
+  products)* — manager by default — plus the **staff access code**, entered
+  once per browser and given by a super admin (it can be changed on the
+  server at any time, which locks every browser out until the new code is
+  entered).
 - **Roles**: the built-in roles plus roles created in Team & Access
   (*Roles* tab: name, description, colour, permissions copied from an
   existing role); a role with people cannot be deleted.
@@ -491,6 +516,33 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 - Birthday: the manager is alerted to send an allergy-free cupcake; birthday,
   milestone and vaccine messages go to the family once each.
 
+## 12. Online store — Shopify connection
+
+- **What is connected**: the Shopify store (tinytummylb.com) through a
+  private app, *Tiny Tummy Dashboard*, installed on the store with
+  read-only access to products, orders, customers and inventory. Nothing is
+  written back to Shopify: orders are changed in Shopify, and the change
+  appears at the next sync.
+- **Sync**: every 30 minutes the server (Supabase Edge Function
+  `tt-shopify`, scheduled in the database) reads every product, customer
+  and order and stores them in `tt_shopify_products`,
+  `tt_shopify_customers` and `tt_shopify_orders`; each run is recorded in
+  `tt_shopify_sync_log`. *Sync now* on the page runs it at once. Shopify
+  gives this connection the orders of the last 60 days; orders already
+  synced are kept after that.
+- **Security**: the Shopify key is stored only on the server
+  (`shopify_connection`), expires every hour and is renewed automatically;
+  Shopify accepts calls only from the server's network (IP allowlist of the
+  app). Every Shopify table is closed to the public and to signed-in users;
+  the dashboard receives the data only with the staff access code, keeps it
+  in memory (never saved in the browser), and only for people with the
+  *Shopify store* permission.
+- **Reconnecting**: if Shopify ever asks for it (key withdrawn, new
+  access), a person with access to the store's admin opens the app's
+  approval link once; the server stores the new key by itself.
+  Database: `supabase/schema6_shopify.sql`; server code:
+  `supabase/functions/tt-shopify` and `supabase/functions/shopify-oauth`.
+
 ---
 
 # Part C — This document: versions, download and rollback
@@ -518,7 +570,13 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 
 # Appendix — Version history
 
-### V1.2 — 18/11/2026 (live on 18/11/2026)
+### V1.3 — 01/12/2026 (live on 01/12/2026)
+
+- Online store connected: Shopify orders, customers and products synced every 30 minutes into the new page Sales → Shopify Store, with List views (search, filters, sortable columns, totals, CSV, saved views), tiles and Sync now (01/12/2026, #16).
+- New permission *Shopify store* (manager by default) and staff access code; Shopify key kept on the server, expiring and renewed automatically, calls allowed only from the server's network (01/12/2026, #16).
+- Ask me: Shopify answers — orders today, to fulfil, customers by spend, products out of stock, one order by its number (01/12/2026, #16).
+
+### V1.2 — from 18/11/2026 to 30/11/2026 (live on 18/11/2026)
 
 - Phone and tablet layout: top bar, drawer menu, bottom bar of favourite pages, compact pages and full-screen windows (19/11/2026).
 - Activity Log: every click, every field changed and every page opened is recorded with the person, date and time, alongside the actions; filters by person, page, type and period; latest 5,000 entries kept (18/11/2026).

@@ -57,6 +57,12 @@
       ['How do I create an order?', 'new order create add', 'Tap <b>New order</b> at the top right.'],
       ['What does "late" mean?', 'late overdue red', 'The kitchen has passed the planned finish time for that order.'],
       ['Why is there a red STOP?', 'stop allergy red alert child', 'The order contains an ingredient the child is allergic to (from the Family portal). Call the parent before cooking.']] },
+    'dash-shopify': { title: 'Shopify Store', intro: 'The online store\'s orders, customers and products, synced from Shopify every 30 minutes. Needs the Shopify access code once per browser.', qa: [
+      ['Where do I get the access code?', 'access code password key enter locked', 'A super admin gives it to you. Enter it once on this page; <b>Forget</b> (the exit icon at the top) removes it from this browser.'],
+      ['How fresh is the data?', 'sync fresh update late new order refresh', 'It syncs by itself every 30 minutes (time shown at the top). <b>Sync now</b> pulls the latest orders right away; <b>Reload</b> just re-reads what is already synced.'],
+      ['Why don\'t I see old orders?', 'old orders history 60 days missing', 'Shopify gives this connection the orders of the last 60 days. Orders already synced stay on the page after that.'],
+      ['Can I change an order here?', 'edit change fulfil refund cancel shopify', 'No, this page only reads. Tap the order number to open it in Shopify and change it there; the change appears here at the next sync.'],
+      ['What does "to fulfil" mean?', 'fulfil fulfill unfulfilled open send ship', 'Orders not cancelled and not yet marked fulfilled in Shopify. The tile at the top filters the list to them.']] },
     'dash-programs': { title: 'Age programs', intro: 'Subscription meal programs per age band, with weekly plans, enrolments and monthly recurring revenue.', qa: [
       ['How do I enrol a family?', 'enroll enrol add family subscriber', 'Tap <b>Enroll</b> on the program card; use <b>−</b> to remove one.']] },
     'dash-kitchen': { title: 'Kitchen', intro: 'The production floor: each order\'s steps with timers, the station load chart and who is assigned. Steps are assigned automatically.', qa: [

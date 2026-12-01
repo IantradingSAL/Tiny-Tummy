@@ -1,0 +1,644 @@
+---
+title: "Tiny Tummy — Specification (Cahier des charges)"
+version: "V1.3"
+date: "01/12/2026"
+lang: en
+---
+
+# Tiny Tummy — Specification / System protocol
+
+**Version V1.3 — 01/12/2026** · replaces V1.2 of 18/11/2026
+
+This document describes, in plain words, **how the Tiny Tummy platform works
+from end to end**: the public website, the Family Portal and the operations
+dashboard — who does what, where the data goes, and which rules the system
+enforces. It complements the built-in help (the **Ask me** button on every page),
+which explains each page as you use it.
+
+## Version tracking
+
+| Version | Period | Go-live date |
+|---|---|---|
+| V1.0 | reference version (platform launch) | 28/08/2026 |
+| V1.1 | 01/11/2026 – 18/11/2026 | 18/11/2026 |
+| V1.2 | 18/11/2026 – 30/11/2026 — dashboard working tools, full activity trace, invoice scanning, supplier file, roles & page access, GDPR for children's names | 18/11/2026 |
+| V1.3 | 01/12/2026 — online store connected: Shopify orders, customers and products in the dashboard | 01/12/2026 |
+
+No change was recorded in September and October 2026. **Numbering.** One
+version per month that contains changes (V1.2, V1.3…); a new set of modules
+opens a major version (V2.0). The latest version is always the one offered in
+the dashboard (System → *Cahier des charges*); every earlier version stays
+available there and can be made the current one again (see Part C).
+
+The dated detail of each version is in the appendix (**Version history**).
+Only lasting changes to the system are listed there: one-off corrections (a
+particular order, customer or invoice) are not.
+
+---
+
+# Part A — What changed since V1.0 (28/08/2026)
+
+**New in V1.3 — online store (Shopify)**
+
+- **The online store is connected to the dashboard**: the orders, customers
+  and products of the Shopify store (tinytummylb.com) are synced every 30
+  minutes into a new page, *Sales → Shopify Store*, with List views,
+  filters, totals and CSV (01/12/2026, #16).
+- **Protected access**: the page needs the permission *Shopify store* and a
+  staff access code; the data is read-only and stays on the server
+  (01/12/2026, #16).
+- **Ask me** answers Shopify questions: orders today, to fulfil, customers,
+  products out of stock, one order by its number (01/12/2026, #16).
+
+**New in V1.2 — working in the dashboard**
+
+- **Every click is recorded**: each click, each field changed and each page
+  opened is written to the Activity Log with the person, date and time
+  (18/11/2026).
+- **A list view and filters on every page**, with sortable columns, a row
+  count and CSV export; more filters on Inventory (18/11/2026).
+- **Saved views**: any combination of filters can be named, re-applied in one
+  click and made the default of its page (18/11/2026).
+- **Start page**: each person chooses the page the dashboard opens on
+  (18/11/2026).
+- **Menu** reorganised: groups that fold, favourites per person, *Find a
+  page* (Ctrl K), only the pages the person may open (18/11/2026).
+
+**Website**
+
+- New design on every public page: brand logo in the header and footer,
+  line icons, mobile-friendly layout (13/11/2026, #5).
+- Home page: *Family portal* section and button (13/11/2026, #7).
+- **Ask me** assistant on every page (first named *Help*): explains the page
+  and answers questions, with WhatsApp as a fallback (13/11/2026, #8;
+  renamed 18/11/2026).
+- One contact number everywhere: +961 70 341 002 (13/11/2026, #10).
+
+**Family Portal (new)**
+
+- A *carnet de santé* for every child, linked to the kitchen: food diary with
+  ingredients and batch lot, foods tried, feeding stages, growth, photo album,
+  vaccines and doctor notes (13/11/2026, #5).
+- Private doctor link per child, expiring and revocable (13/11/2026, #5–#6).
+- Pink theme for a girl, blue for a boy (13/11/2026, #9).
+
+**Operations dashboard**
+
+- Orders: stage board (Placed → Delivered), kanban and list views; kitchen
+  steps assigned automatically when an order is confirmed (13/11/2026, #1).
+- Dispatch & delivery: least-busy agent suggested, one-tap dispatch, agent
+  roster (13/11/2026, #2).
+- Inventory: needs-attention list and automatic reorder below minimum
+  (13/11/2026, #3).
+- Inventory: **stock ledger** of every movement (received, used by an
+  order, count ±, written off) with date, lot, order, person and cost;
+  **List** view with stock counts typed in, and a consumption **Report**
+  by item, order, person, day or month (18/11/2026).
+- Allergy **STOP** alert when an order contains one of the child's allergies
+  (13/11/2026, #5).
+- Team & Access redesign; same design on every dashboard page (13/11/2026,
+  #1, #4).
+- **Cahier des charges** in the dashboard (System group), French and
+  English, version in force and every earlier version, in cards or list
+  view, for the people given access (18/11/2026).
+- **Ask me** for staff: answers questions on the live operation (my orders,
+  delivered today, what to prepare, a client, an item, an order number) and
+  opens the right page, order, client or item (18/11/2026).
+
+**New in V1.2 — receiving, suppliers, access (18/11/2026, #11)**
+
+- **Scan the supplier's invoice** when the goods arrive (photo or PDF): the
+  invoice form fills itself in — supplier, number, dates, every line with
+  quantity, cost, lot and expiry — and posting puts everything into stock.
+- **Many lines at once**: one invoice number for all its items, typed in a
+  table or pasted from Excel or a list; items picked from a drop-down of the
+  existing items, so the same item is never created twice (*Carot* is
+  received as *Carrots*); a truly new item is created after confirmation.
+- **Put-away location filled automatically** for every lot received.
+- **A file per supplier**: statement of account with running balance,
+  payments (also partial), invoices, items supplied with price changes,
+  details, ageing; printable statement.
+- **Team & Access**: roles can be created; access to each page by role and
+  by person (new pages appear automatically); per-person permissions.
+
+**Security / data**
+
+- Family data separated per family in the database; staff-only data can no
+  longer be read by a signed-in parent (13/11/2026, #6).
+- **Children's names (GDPR)**: shown only to people given access *and* who
+  signed the confidentiality agreement; everyone else sees a code; allergies
+  stay visible for food safety (18/11/2026, #11).
+
+---
+
+# Part B — The system today (V1.3)
+
+## 1. What the system is
+
+One platform with three faces, all served as static web pages, with data,
+sign-in and file storage at Supabase (Postgres + Auth + Storage):
+
+- **Public website** — Home, Menu, Why Us, How It Works, Contact. Ordering
+  goes through WhatsApp.
+- **Online store** — the Shopify shop (tinytummylb.com), where customers
+  order and pay online; its orders, customers and products are read by the
+  dashboard (section 12).
+- **Family Portal** — the parents' space: each child's food and growth
+  record, shared with their doctor.
+- **Operations dashboard** — the staff's tool for the whole business: orders,
+  kitchen, recipes, stock, purchasing, delivery, quality (ISO 22000),
+  complaints, team and access.
+
+While Supabase is not connected, the dashboard and portal run on demonstration
+data in the browser; nothing is lost and nothing is shared.
+
+## 2. Public website
+
+- **Menu**: purees (6 months +), finger food (7 months +) and cakes, with
+  category filters. Products and prices come from the database; if it cannot be
+  reached, the built-in catalogue is shown. A product without a price simply
+  shows no price.
+- **Ordering**: through WhatsApp. Order before 3:00 PM for next-day delivery,
+  everywhere in Lebanon except Sundays.
+- **Ask me** button on every page: explains the page and answers common
+  questions; anything else is sent to WhatsApp.
+- A discreet *Staff dashboard* link in the footer; the dashboard is useless
+  without a staff login.
+
+## 3. Family Portal
+
+- A parent signs in (phone code in production) and sees **only their own
+  family**. One profile per child: age, birth date, allergies, diet notes,
+  doctor, photo; pink theme for a girl, blue for a boy.
+- **Food diary**: every order for the child by month; each product shows its
+  ingredients, quantity per portion and **batch lot**, with allergy flags.
+- **Foods tried**: built automatically from delivered meals, with the date of
+  first taste.
+- **Feeding stages**: a *Bravo!* message at 6, 7, 9, 12, 18, 24 and 36 months
+  with what to start next and suitable products (allergen-free for the child).
+- **Growth**: weight and height with charts by age; monthly photo album
+  (photos compressed in the browser, stored privately per family).
+- **Vaccines & visits** with reminders; **doctor notes**.
+- **Doctor access**: a private link per child (copy, WhatsApp, email,
+  revoke). The doctor reads the record and adds notes and vaccines, which
+  become reminders for the family. The link is random, stored only as a hash,
+  expires and can be revoked at any time; the doctor needs no account.
+
+## 4. Operations dashboard — modules
+
+The menu is grouped by trade:
+
+| Group | Module | Purpose |
+|---|---|---|
+| — | Overview | Today across the operation, advisor tips, records waiting for me |
+| Sales | Orders | Order pipeline: stage tiles, Board, and List (search, period, driver, sort; customer, child and allergy STOP, items, stage, kitchen progress, batch lot, driver and ETA, value, cost, margin; totals; CSV; link to the stock the order used) |
+| Sales | Shopify Store | The online store, synced from Shopify every 30 minutes: Orders (number and date, customer and phone, items, delivery address, payment, fulfilment, total; filters: period, *to fulfil*, payment, city, cancelled), Customers (phone, email, city, customer since, orders, spent; filters: number of orders, city, contact, joined) and Products (type, variants, status, price, stock; filters: status, type, stock level); tiles: orders of the last 7 days, revenue of the last 30 days, orders to fulfil, customers, active products out of stock; *Sync now*; each number opens the record in Shopify |
+| Sales | Age Programs | Programmes by age of the child |
+| Production | Kitchen | Board (like the Orders board, a ticket rail: one column per station in process order — Prep, Cooking, Assembly, Portioning, Chilling, Packaging, QC — with the minutes queued; each order is one ticket in the column of its current step, numbered by arrival so they are handed on one by one; the ticket shows the current task with its person, timer, Start / Done / Snooze, then the coming steps with their person and minutes, progress and the next-step button), Tickets (the restaurant rail: the same tickets side by side from left to right in arrival order, one per order, each headed by its current station; drag a ticket onto another, or use the arrows, to change the queue order — kept for everyone, numbered again on Board and Tickets, recorded on the order and in the Activity Log), Detail (one full panel per order: timeline, clocks, CCP readings) and List (one row per step of every order in production: order and items, allergy STOP, step and CCP, station, person, planned minutes, status and timer; filters to do / running / overdue / done, person or *my steps*, station; Start, Done and Undo on the row; totals: steps, running, overdue, minutes still to do) |
+| Production | Recipes · BOM | Ingredients, process steps, full cost |
+| Production | Inventory · Lots | Stock as lots, FEFO, expiry, reorder |
+| Production | Requisitions | Purchase requests |
+| Delivery | Dispatch · Agents | Board (ready / on the road cards, live map, agents) and List (every delivery: status, driver, address and distance, ready / out / ETA / delivered times, minutes on the road, on time or late; filters by status, period, driver; dispatch, ping, delay and delivered from the row; totals: km, average time, % on time; CSV) |
+| Finance | Suppliers · Payables | Supplier invoices = stock entry (scanned or typed), payables; one file per supplier (statement, payments, invoices, items, details) |
+| Quality | ISO 22000 | Clause-by-clause checklist with owner and evidence |
+| Quality | Complaints | Feedback & complaints register |
+| Team | Team Chat, Notifications, Activity Log, Team · Access | |
+| System | Cahier des charges | This document: version in force, FR/EN, every earlier version |
+| System | Settings | Database connection, demo data |
+
+**Ask me (staff).** On every dashboard page, the **Ask me** button answers
+questions about the live operation and takes the employee straight to the
+answer, within the modules their role allows:
+
+- *My orders / my tasks*: the kitchen steps, deliveries and cases assigned to
+  the person signed in;
+- *Delivered today*, *what is to prepare* (with the total per item), *ready
+  to dispatch*, *on the road*, *late*, *new orders*, *orders today*;
+- a **client's name**: their orders, cases and phone; a **product**: open
+  orders containing it and its recipe; an **ingredient**: stock and lots
+  (next out first);
+- an **order or case number** (TT-2026-041, 041, CF-2026-002) opens it;
+- **Shopify** (*shopify*, *online orders*, a Shopify order number such as
+  #1042): orders today, to fulfil, customers by spend, products out of
+  stock, or that one order with its items, address and payment.
+
+Each order, client, recipe or ingredient in the answer is a link to it.
+
+## 4 bis. Working in the dashboard
+
+- **On a phone or small tablet** (up to 900 px wide) the dashboard becomes an
+  app: a top bar with the page name, the menu button and a small *demo · who*
+  pill (tap it for the demo notice); the full menu (search, favourites,
+  groups) opens as a drawer and closes when a page is picked; a bottom bar
+  holds the person's favourite pages (up to 4) and *Menu*. Page
+  descriptions are hidden (Ask me explains each page), stage tiles scroll
+  sideways, the top boxes sit two per row, windows open full screen with
+  *Close* always at the top, and Ask me sits above the bottom bar.
+- **Menu.** Grouped by trade — Sales; Kitchen & stock; Delivery; Money;
+  Quality; Team; System — with Overview on top. Groups fold; the group of the
+  page in use stays open, and the others keep the state each person left
+  them in. Each person stars their **favourites**, shown at the top (by
+  default those of their role). **Find a page** (Ctrl K, Enter opens the
+  first match) searches page names and their usual words (e.g. *delivery*,
+  *stock*). Only the pages the person may open are listed.
+- **Lists everywhere.** Every page that shows records offers a **List** view
+  next to its cards or board (Orders, Kitchen, Delivery, Inventory, Recipes,
+  Age programs, ISO 22000, Team), and the pages that are lists by nature
+  (Requisitions, Suppliers, Notifications, Activity Log, Complaints) use the
+  same tools: search, filters, columns sorted by a click on their title, a
+  count of the rows shown, totals where they make sense and **CSV** export of
+  exactly what is on screen.
+- **Inventory filters**: category, storage location, stock level (OK, below
+  minimum, over maximum, lot expiring within 7 days, out of stock) and
+  auto reorder on/off, on the Cards, List and Lots views.
+- **Saved views.** On every page with filters, *Save view* keeps the current
+  filters, search and layout under a name; the list of saved views re-applies
+  one in a click; the star makes it the page's **default view**, applied when
+  the page opens; a view can be deleted. Views belong to each person.
+- **Start page.** *Set as start page*, at the top of every page, makes it
+  the page the dashboard opens on for that person (a link that names a page
+  still opens that page). Clicking it again goes back to Overview.
+
+## 5. From order to door
+
+1. **Order** (website / WhatsApp) → confirmed by the team. The order records
+   which child it is for. If it contains one of that child's allergies, a red
+   **STOP** alert is shown on the order and on the kitchen card.
+2. **Kitchen**: as soon as an order is confirmed, its steps are **assigned
+   automatically** to people holding the right station (kitchen role first,
+   least loaded and most specialised first). A manager can override or
+   re-balance.
+   Confirmed orders wait in **Kitchen → Waiting to be sent to the kitchen**
+   until someone presses **Send to kitchen** there or on the order.
+   **Stock check.** When an order is placed and when it is confirmed, the
+   recipe quantities are checked against the stock (lots not expired, minus
+   what orders confirmed earlier need). If anything is short, a purchase
+   requisition opens automatically for the missing quantity (marked *for*
+   the order), the order shows *Waiting for stock* with what is missing, and
+   **Send to kitchen is blocked**; only a super admin can send it anyway
+   (recorded). Pressing Send to kitchen while stock is short opens the
+   **Requisitions** page on that order: a banner with what is missing, its
+   requisitions first and highlighted, ready to approve and receive (a
+   person without access to Requisitions gets the message only). When the stock is received the order is released by itself
+   and the kitchen is told.
+3. Entering the kitchen **consumes stock FEFO** (first-expired, first-out)
+   from the recipe's ingredient lines, logged lot by lot.
+4. **Quality gates** (see §7), portioning, final QC; a **batch lot label**
+   (e.g. B-2026-040-0828) is printed on the order.
+5. **Dispatch**: the least-busy agent on duty is suggested; one tap sends the
+   order. The customer is notified with an ETA computed from road distance.
+6. **On the road**: live map, *arriving soon* notice; a delay reported by the
+   agent or detected automatically sends a new arrival time to the customer.
+7. **Delivered**: timestamped confirmation. Every stage is timestamped.
+   **Delivery check at the door**: *Delivered* opens a check with OK / Not OK
+   buttons — right customer and address, packs intact and sealed, lot labels
+   on every pack, cold box still cold, storage advice given — plus the
+   temperature at the door (limit ≤ 8 °C) and the name of the person who
+   received it. Sign stays locked until complete; the order is then
+   delivered. A Not OK or a temperature over the limit is recorded as
+   *Delivery check failed* with the reasons and the manager is alerted.
+   **Proof of delivery**: a photo of the order at the door (camera on a
+   phone, compressed on the device) and the **customer's signature** on the
+   screen, under the declaration *"By signing, I declare that I have
+   received order TT-… — items — complete, sealed and in good condition, at
+   the right temperature"*, are both required. If the customer is not
+   available, *Customer not available* replaces the signature (photo still
+   required). Photo, signature and declaration are kept with the order
+   (*Proof of delivery* in the order window and the Delivery list).
+   **Export**: *Export proofs of delivery* (Dispatch · Agents) downloads one
+   HTML file with every delivered order's checks, temperature, receiver,
+   QC result, photo, declaration and signature — it opens in any browser,
+   prints or saves as PDF, and can be filed anywhere; *Download this proof*
+   does the same for one order. Until the database is connected, proofs are
+   kept on the device that took them, so they should be exported regularly.
+
+## 6. Recipes, stock and purchasing
+
+- **Recipe (BOM)**: ingredient lines (quantity per portion in the kitchen's
+  unit, converted to the stocked unit), process steps (planned minutes, station,
+  labour rate) and the **full cost** (materials + labour) per portion and per
+  batch, with margin and food-cost % flagged above target.
+- **Stock is a set of lots**: each lot has its quantity, expiry, location and
+  purchase cost. Picking always takes the first-expired lot.
+- **Supplier invoice = receiving**: each invoice line (item, quantity, cost,
+  lot, expiry, put-away location) becomes a lot. Payables age visibly until
+  paid.
+- **Scan the invoice** (Inventory, Suppliers, Receive stock — *Scan supplier
+  invoice*): a photo or the supplier's PDF is read on the device (PDF text,
+  otherwise text recognition, English and French). The invoice form opens
+  filled in: supplier (by name or phone), invoice number, invoice date, due
+  date (or date + supplier terms), and one line per item with quantity, unit
+  cost, lot and expiry; units are converted to the item's unit (g → kg,
+  dozen → pieces) and a lost decimal point is corrected from the line total.
+  The person checks it — the text read is shown under each line, the lines
+  are added up against the invoice total, an invoice number already posted
+  is flagged — then posts. The scan stays on the invoice; the item chosen
+  for a printed name is remembered for that supplier.
+- **Typing many lines**: the invoice form is a table — one invoice number,
+  as many lines as needed (*+ 10 lines*), or *Paste many lines* from Excel
+  (item, qty, unit, unit cost, lot, expiry, location) or a typed list.
+- **No duplicate items**: the item of a line is chosen from a drop-down of
+  the items in stock, or *New item*. A new name close to an existing item
+  (spelling, plural, French name: *Carot*, *Courgettes*) is received on the
+  existing item; a truly new item is created only after confirmation, once
+  even if spelled two ways in the same invoice. *New item* in Inventory warns
+  the same way.
+- **Put-away location**: filled automatically for every lot — where the item
+  was last stored, else by category (vegetables and fruit Fridge A, dairy
+  Fridge B, dry goods Dry store) — and can be changed on the line. Empty
+  expiry: the item's usual shelf life.
+- **Supplier file** (click a supplier): balance due, overdue, invoiced over
+  12 months, paid, average days to pay, last delivery, ageing (not due,
+  1–30, 31–60, 61–90, 90+ days). Tabs: *Statement* (opening balance,
+  invoices, payments, running balance, period with balance brought forward,
+  CSV, printable statement / PDF), *Invoices* (paid, left to pay, partly
+  paid, overdue, scan), *Payments* (date, amount, method — transfer, cash,
+  cheque, OMT / Whish… — reference, invoices settled; cancellable),
+  *Items supplied* (quantity, spend, last price and change), *Details*
+  (contact, address, VAT / MOF no., bank, terms, opening balance, ISO
+  approval and certificate date, notes). A payment settles the oldest
+  invoices first or the one chosen; *Mark paid* and *Unpay* on the invoice
+  list keep the statement balanced.
+- **Stock ledger**: every movement is a line — *Received* (receipt or
+  supplier invoice), *Used* (consumed by an order, FEFO, with the order
+  number and the person who sent it to the kitchen), *Count +/−* (physical
+  count) and *Written off* (with its reason) — with date and time, lot,
+  quantity, unit cost, value, order or reference, who and note. Stock can be
+  re-derived from it. Filters: item, movement, order, person, dates (today,
+  7 / 30 days); totals per type; CSV export.
+- Inventory views: **Cards**, **List** (one row per item: stock against
+  min/max, used in the last 7 days, next lot out, value, status, auto
+  reorder, and a **Count** box: the quantity typed is compared with the
+  system and the difference booked in the ledger, taken from the lot that
+  expires first or added to the newest), **Lots (FEFO)**, **Ledger** and
+  **Report** (the ledger added up by item, order, person, day or month:
+  received, used, count ±, written off, cost of use; each line opens its
+  movements).
+- **Needs attention**: expiring or expired lots (write-off, reason required)
+  and items below minimum. Items set to *auto reorder* get a requisition
+  automatically, sized to refill to the maximum.
+
+## 7. Food safety — ISO 22000 / HACCP
+
+| Gate | Check | Limit | If it fails |
+|---|---|---|---|
+| Cooking (CCP) | Core temperature | ≥ 85 °C | Step cannot close; failure logged, manager alerted |
+| Blast chill (CCP) | Temperature within 90 min | ≤ 5 °C | Step stays open; excursion recorded |
+| Portioning | Portions and average weight vs target | ± 5 % | Recorded; outside tolerance alerts the manager |
+| Final QC | QC form: label vs order, lot label on every pack, seals, look/smell/texture, child's allergies, packaging and cold box; weight sample; product temperature | Every point OK · weight ± 5 % of the recipe portion · ≤ 5 °C | Order stays at QC, reasons in the history, manager alerted; nothing reaches dispatch without a signed PASS |
+
+- **Timers run by themselves.** When an order is sent to the kitchen its
+  first step starts; when a step is done the next one starts, each with its
+  planned minutes and live countdown. When every step is done the order moves
+  to QC by itself; the QC pass stays a signature.
+- **Buzzer.** A step past its planned time turns red, the buzzer sounds and
+  an *Over time* banner names the order, the step and the person, with
+  **Snooze 5 min**, **Done** and **Open**. The buzzer repeats every 30 seconds
+  until the step is done or snoozed; a snooze silences it for 5 minutes, then
+  it rings again if the step is still open. Alarms and snoozes go to the order
+  history and the Activity Log.
+- **QC form and labels.** *Done* on the QC step, or *QC check* on the order,
+  opens the QC form (only once every other kitchen step is done). It shows the
+  batch lot, whether the labels were printed, and the child's allergies (a
+  STOP if the order contains one). Each point is validated by pressing its
+  **OK** button (or **Not OK**). The order checks come first; then **each
+  product** of the order has its own block: weight sample against that
+  recipe's portion grams and tolerance, temperature against that recipe's
+  limit (both shown green or red as they are typed) and the recipe's own
+  extra checks. **Sign QC** stays locked until every point is pressed and
+  every measure entered; the inspector then signs:
+  PASS closes the QC step and makes the order ready to dispatch; FAIL keeps
+  it at QC with the reasons. Every check is kept with its answers, values,
+  person and time.
+- **QC set per recipe.** Each recipe card (Recipes · BOM) has *QC for this
+  recipe*: portion weight (g), weight tolerance ± % (default 5), maximum
+  temperature before dispatch (default 5 °C), shelf life in days (use-by on
+  the label) and extra checks, one per line (defaults by category, e.g.
+  *Decoration intact* for cakes).
+- **Batch lot and labels.** The batch lot (B-YYYY-NNN-MMDD) is created at the
+  Pack step, or at QC if missing; *Print labels* (Pack step, order window, QC
+  form) prints one label per portion (62 × 40 mm): product, age, net weight,
+  ingredients, allergens found in the recipe, made and use-by dates, lot,
+  order and child, storage line. Printing is recorded.
+- **Whose work.** At the top of Kitchen (Board and List) each cook picks
+  **My steps** (or any person, or unassigned steps): only the orders where
+  that person has open steps are shown, their own steps outlined.
+- **Order past its due time.** When an order in the kitchen passes its due
+  time (start + planned minutes), its card turns red with *OVERDUE +x min*,
+  and the buzzer rings every 30 seconds with the order in the *Over time*
+  banner until it leaves the kitchen or is snoozed 5 minutes.
+- The **ISO 22000** module holds the clause-by-clause checklist (context to
+  improvement, PRPs, HACCP chain) with status, owner and evidence, and a
+  readiness bar reviewed monthly. A traceability drill (delivered order →
+  every ingredient lot) is run twice a year.
+- **Traceability in both directions**: any complaint finds its ingredients;
+  any supplier lot finds its customers.
+
+## 8. Complaints and customer feedback
+
+- Every message becomes a numbered case (CF-YYYY-NNN) with category,
+  priority up to *critical*, responsible person, follow-up date and status:
+  new → in progress → escalated → resolved.
+- Open cases greet their owner when they open the dashboard. A case can be
+  passed to a person or a role with a note; the handover is logged.
+- A food-quality case links the order and its batch lot.
+
+## 9. People, roles and access
+
+- Access follows one key per capability, resolved person → role → super
+  admin, and is enforced in the database (row-level security), not only on
+  screen.
+- **Kitchen stations**: prep, cooking, assembly, portioning, chilling,
+  packaging, QC. A person can only start steps of the stations they hold.
+  Stations are set **per role** (Team & Access → *Roles*: each role card
+  has its station toggles, a new role picks them when created — e.g. a Chef
+  role with every station, a Prep cook with Prep only, another with Prep
+  and Packaging); a person gets the stations of their role plus any extra
+  ones tapped on their own card. Super admin always has every station;
+  manager has every station unless changed. Steps are offered and assigned
+  only to people who hold the station. In the database: table
+  `tt_role_stations`, `tt_staff.stations` and `tt_has_station()`
+  (`supabase/schema5_kitchen_stations.sql`).
+- **Station pages**: under *Kitchen* in the menu, each person sees one entry
+  per station they hold (Prep, Cooking…). It opens Kitchen on that station:
+  the orders whose current step is there, then those coming to it, in
+  queue order — on Board (two columns: now / coming), Tickets, List and
+  Detail. *Kitchen* itself shows every station.
+- A super admin can work *as* another user; both identities are logged.
+- **Shopify Store**: permission *Shopify store (online orders, customers,
+  products)* — manager by default — plus the **staff access code**, entered
+  once per browser and given by a super admin (it can be changed on the
+  server at any time, which locks every browser out until the new code is
+  entered).
+- **Roles**: the built-in roles plus roles created in Team & Access
+  (*Roles* tab: name, description, colour, permissions copied from an
+  existing role); a role with people cannot be deleted.
+- **Page access**: the *Page access* tab lists every page of the dashboard,
+  automatically (a new page appears the day it is added); per role each page
+  is *Default* (follows the page's permission), *Allowed* or *Blocked*.
+  **Access** on a person sets their role and, for that person only, each
+  permission and each page (Default / Allowed / Blocked). Rule: person,
+  then role, then default; super admin always. The menu shows each person
+  only the pages they may open.
+- **Children's names and health data (GDPR)**: shown only to a person who
+  holds the permission *Children's names & health data* (by role, or granted
+  per person) **and** has signed the confidentiality agreement (version
+  GDPR-CONF-1.0: need to know, no copying or sharing, security, report any
+  breach within 24 h, duty after leaving, monitoring, consequences; GDPR
+  Art. 5, 9, 28(3)(b), 29, 32(4) and Lebanese Law 81/2018). Signing: read,
+  tick two statements, type the full name, draw the signature. Signed
+  agreements are kept, can be printed and revoked (with reason). Everyone
+  else sees a code (*Child #K7Q2*) on orders, kitchen, QC, labels, advisor,
+  notifications history and activity log; **allergies stay visible to
+  everyone** as a food-safety control. Register of who may see names at the
+  bottom of Team & Access. In the database, staff read children through a
+  view that returns the code unless the person is allowed.
+
+## 10. Traceability of every action
+
+- Every object (order, case, invoice, requisition, lot) carries its own history:
+  who did what, and when.
+- The **Activity Log** records, per person and with date and time: every
+  action of the platform (order moves, kitchen signatures, stock movements,
+  payments, permission changes…), **every click** (button, link, tab, row,
+  switch — with what was clicked and on which record), **every field
+  changed** (filter, selection, entry — with the value) and **every page
+  opened**. It keeps the latest 5,000 entries in this browser until the
+  database is connected. Filters: person, page, type (actions, clicks and
+  changes, pages opened), period; search; CSV export; nothing can be edited
+  or deleted.
+
+## 11. Notifications and family alerts
+
+- Customers are notified at each delivery stage (left the kitchen, arriving
+  soon, delay, delivered), with sent / delivered / opened tracked in the
+  push log.
+- Birthday: the manager is alerted to send an allergy-free cupcake; birthday,
+  milestone and vaccine messages go to the family once each.
+
+## 12. Online store — Shopify connection
+
+- **What is connected**: the Shopify store (tinytummylb.com) through a
+  private app, *Tiny Tummy Dashboard*, installed on the store with
+  read-only access to products, orders, customers and inventory. Nothing is
+  written back to Shopify: orders are changed in Shopify, and the change
+  appears at the next sync.
+- **Sync**: every 30 minutes the server (Supabase Edge Function
+  `tt-shopify`, scheduled in the database) reads every product, customer
+  and order and stores them in `tt_shopify_products`,
+  `tt_shopify_customers` and `tt_shopify_orders`; each run is recorded in
+  `tt_shopify_sync_log`. *Sync now* on the page runs it at once. Shopify
+  gives this connection the orders of the last 60 days; orders already
+  synced are kept after that.
+- **Security**: the Shopify key is stored only on the server
+  (`shopify_connection`), expires every hour and is renewed automatically;
+  Shopify accepts calls only from the server's network (IP allowlist of the
+  app). Every Shopify table is closed to the public and to signed-in users;
+  the dashboard receives the data only with the staff access code, keeps it
+  in memory (never saved in the browser), and only for people with the
+  *Shopify store* permission.
+- **Reconnecting**: if Shopify ever asks for it (key withdrawn, new
+  access), a person with access to the store's admin opens the app's
+  approval link once; the server stores the new key by itself.
+  Database: `supabase/schema6_shopify.sql`; server code:
+  `supabase/functions/tt-shopify` and `supabase/functions/shopify-oauth`.
+
+---
+
+# Part C — This document: versions, download and rollback
+
+- The source of each language is a text file in `cahier/` in the website
+  repository. A **build** turns it into PDF and Word, archives that version
+  under `cahier/versions/<version>/`, and records it in
+  `cahier/versions.json`.
+- The dashboard page **System → Cahier des charges** always offers the
+  *current* version (French and English, PDF and Word) at a fixed address,
+  so a download is always up to date, and lists every version with its
+  status (*In force* / *Archived*) and the period it was in force, as cards
+  or as a list. It is not on the public website.
+- Access is a permission like any module (*Cahier des charges* in
+  Team · Access), per role or per person; managers have it by default.
+- **Rollback**: any earlier version can be made the current one again
+  (GitHub → Actions → *Cahier des charges — rollback*, or
+  `node tools/cahier.mjs rollback V1.0`). Nothing is deleted: the newer
+  version stays in the list and can be restored the same way.
+- Every change to how the system works updates this document (both
+  languages) in the same change: Part B, a line in Part A when notable, and a
+  dated line in the appendix.
+
+---
+
+# Appendix — Version history
+
+### V1.3 — 01/12/2026 (live on 01/12/2026)
+
+- Online store connected: Shopify orders, customers and products synced every 30 minutes into the new page Sales → Shopify Store, with List views (search, filters, sortable columns, totals, CSV, saved views), tiles and Sync now (01/12/2026, #16).
+- New permission *Shopify store* (manager by default) and staff access code; Shopify key kept on the server, expiring and renewed automatically, calls allowed only from the server's network (01/12/2026, #16).
+- Ask me: Shopify answers — orders today, to fulfil, customers by spend, products out of stock, one order by its number (01/12/2026, #16).
+
+### V1.2 — from 18/11/2026 to 30/11/2026 (live on 18/11/2026)
+
+- Phone and tablet layout: top bar, drawer menu, bottom bar of favourite pages, compact pages and full-screen windows (19/11/2026).
+- Activity Log: every click, every field changed and every page opened is recorded with the person, date and time, alongside the actions; filters by person, page, type and period; latest 5,000 entries kept (18/11/2026).
+- List view on every page with records (Recipes, Age programs, ISO 22000, Team added; Requisitions, Suppliers, Notifications and Activity Log rebuilt) with search, filters, sortable columns, counts, totals and CSV (18/11/2026).
+- Inventory: filters by category, location, stock level and auto reorder (18/11/2026).
+- Saved views on every page with filters, with a default view per page (18/11/2026).
+- Start page per person (18/11/2026).
+- Menu: groups that fold, favourites, Find a page (Ctrl K), pages limited to the person's access (18/11/2026).
+- Orders: the next step (Confirm, Send to kitchen, Kitchen done → QC, QC pass, Dispatch, Delivered) is a button on every order — in the order window's top bar, on each board card and on each list row; Kitchen shows the confirmed orders waiting to be sent, with their Send to kitchen button (18/11/2026).
+- Kitchen: steps start automatically one after the other, live countdowns, the buzzer repeats every 30 s while a step is over time with an Over time banner and Snooze 5 min, the order moves to QC by itself when all steps are done; next-step button on each kitchen card (18/11/2026).
+- Kitchen: "Whose work" selector (My steps / a person / unassigned) on Board and List; an order past its due time turns red and rings the buzzer every 30 s, with Snooze 5 min (18/11/2026).
+- Kitchen done → QC with steps still open asks first and closes them in the person's name; an order that has left the kitchen never keeps open steps; a cook or chill step closed without its temperature is flagged "CCP not recorded" in the order history (18/11/2026).
+- QC form before dispatch (checks, weight ±5 %, temperature ≤ 5 °C, child's allergies, signature; FAIL keeps the order at QC); batch lot created at Pack with one printable label per portion (18/11/2026).
+- Menu: group headers without counts (18/11/2026).
+- QC form: each point validated with an OK / Not OK button; one block per product with its own weight, temperature and recipe checks; Sign QC locked until complete; QC settings per recipe (portion grams, tolerance, max temperature, shelf life, extra checks) (18/11/2026).
+- Delivery check at the door (OK / Not OK points, temperature ≤ 8 °C, received by, signature) before an order is marked delivered; result shown in the Delivery list and the order (18/11/2026).
+- Proof of delivery: photo and customer signature on screen under a receipt declaration (customer not available: photo only), kept with the order (18/11/2026).
+- Export proofs of delivery: one HTML file (all deliveries, or one order) with checks, photo, declaration and signature (18/11/2026).
+- Orders: stock check when placed and confirmed; a shortfall opens a purchase requisition for the order and blocks Send to kitchen until received (super admin override recorded); released automatically on receipt (18/11/2026).
+- Inventory: Scan supplier invoice (photo or PDF read on the device) fills the invoice form — supplier, number, dates, lines with quantity, cost, lot, expiry; check and post to receive into stock; scan kept on the invoice (18/11/2026, #11).
+- Invoice form as a table: many lines under one invoice number, paste from Excel or a list, item drop-down of existing items + New item; close names received on the existing item, new items created after confirmation (18/11/2026, #11).
+- Put-away location filled automatically for each lot received; default expiry from the item's usual shelf life (18/11/2026, #11).
+- Supplier file: statement of account with running balance and printable statement, payments with method and reference (partial payments), invoices, items supplied with price change, details, ageing (18/11/2026, #11).
+- Children's names shown only with the permission and a signed GDPR confidentiality agreement; code for everyone else; allergies always visible (18/11/2026, #11).
+- Team & Access: roles can be created; page access per role and per person, every page listed automatically; per-person permissions (18/11/2026, #11).
+
+- Send to kitchen refused for missing stock opens the Requisitions page on that order, its requisitions highlighted first, instead of a message only (19/11/2026, #12).
+
+- Kitchen: Board rebuilt as a station ticket rail in the style of the Orders board — each order a numbered ticket in the column of its current step, current task on top (person, timer, Start / Done), coming steps under it; the previous full panels move to a Detail view (19/11/2026, #13).
+
+- Kitchen: Tickets view — one ticket per order side by side in arrival order, like a restaurant rail; the layout (Board, Tickets, List, Detail) is remembered per person and can be kept in a saved view set as default; the queue order can be changed by dragging a ticket or with the arrows (19/11/2026, #14).
+- Kitchen stations per role (Roles tab, also when creating a role) on top of a person's own; one menu entry per station under Kitchen for the stations a person holds, opening Kitchen on that station (now / coming) (19/11/2026, #14).
+
+### V1.1 — from 01/11/2026 to 18/11/2026 (live on 18/11/2026)
+
+- Dashboard: Team & Access redesign with role cards, permission toggles and line icons; orders stage board with kanban and list views; kitchen steps assigned automatically on confirmation (13/11/2026, #1).
+- Dispatch & delivery: KPI strip, least-busy agent suggested, one-tap dispatch, on-the-road cards with ETA and delay, agent roster (13/11/2026, #2).
+- Inventory: item cards, needs-attention list, automatic reorder below minimum, FEFO lots register (13/11/2026, #3).
+- Same design applied to every dashboard page; recipes as fold-out cards with cost and margin; ISO 22000 progress per clause (13/11/2026, #4).
+- Website redesign with logo on every page; Family Portal created (food diary, foods tried, feeding stages, growth, album, vaccines, doctor link); allergy STOP alert in orders and kitchen; birthday and milestone alerts (13/11/2026, #5).
+- Database: Family Portal tables with per-family privacy, token-based doctor access, private photo storage; staff-only data closed to parents (13/11/2026, #6).
+- Home page: Family portal section and hero button (13/11/2026, #7).
+- Help assistant on every page (13/11/2026, #8).
+- Family Portal: pink theme for a girl, blue for a boy (13/11/2026, #9).
+- One contact number everywhere: +961 70 341 002 (13/11/2026, #10).
+- Cahier des charges in French and English, with every previous version and rollback (18/11/2026).
+- The Help button is renamed **Ask me** on every page (18/11/2026).
+- Ask me for staff: my orders, delivered today, what to prepare, ready / on the road / late, a client, a product, an ingredient or an order number — with links that open the page, order, client or item (18/11/2026).
+- Cahier des charges moved from the public home page into the dashboard (System → Cahier des charges), with its own permission, cards and list views (18/11/2026).
+- Inventory: stock ledger of every movement, List view with stock counts, consumption Report by item / order / person / day / month, CSV export (18/11/2026).
+- Orders: professional List view (filters, kitchen progress, batch lot, driver and ETA, value, cost and margin, totals, CSV, stock used by the order) (18/11/2026).
+- Dispatch & Delivery: List view of every delivery with times, on-time result, filters, totals and CSV (18/11/2026).
+- Kitchen: List view, one row per production step with person, station, timer and Start / Done, filters (my steps, station, overdue) and totals (18/11/2026).
+
+### V1.0 — 28/08/2026 (platform launch)
+
+- Brand website (Home, Menu, Why Us, How It Works, Contact) with WhatsApp ordering (28/08/2026).
+- Operations dashboard: orders pipeline, kitchen with HACCP gates, recipes · BOM with full cost, inventory as lots with FEFO, requisitions, suppliers and payables, dispatch with ETA, ISO 22000 checklist, complaints register, team chat, notifications, users and permissions (28/08/2026).
+- Activity log of every action with date and time; *The Tiny Tummy Standard* project report (28/08/2026).
+- Discreet staff link to the dashboard in the website footer (28/08/2026).
+
+---
+
+*For page-level details, open the page and press **Ask me**: the built-in help
+stays the reference for each screen.*
