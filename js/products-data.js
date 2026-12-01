@@ -8,6 +8,7 @@
  *   age       age suitability label
  *   price     number in USD, or null to hide the price until you set it
  *   desc      short description
+ *   image     photo (the online store's product photo on the Shopify image server)
  *
  * Run  tools/get-photos.mjs  on your own computer to download the real
  * photos from the live Shopify store into images/ with these exact names.
@@ -17,6 +18,7 @@
 const TT_PRODUCTS = [
   {
     handle: 'puree-pack',
+    image: 'https://cdn.shopify.com/s/files/1/0697/8345/3953/files/WhatsAppImage2024-11-16at1.54.29PM_2.jpg?width=600',
     name: 'Puree Pack',
     category: 'purees',
     age: '6M+',
@@ -25,6 +27,7 @@ const TT_PRODUCTS = [
   },
   {
     handle: 'ratatouille',
+    image: 'https://cdn.shopify.com/s/files/1/0697/8345/3953/files/ratatouille20230304135443_IMG_0109_2d01dbd3-e09f-492c-aa7c-df75e8282628.jpg?width=600',
     name: 'Ratatouille',
     category: 'purees',
     age: '6M+',
@@ -33,6 +36,7 @@ const TT_PRODUCTS = [
   },
   {
     handle: 'milletflower',
+    image: 'https://cdn.shopify.com/s/files/1/0697/8345/3953/files/mileltflower1.jpg?width=600',
     name: 'Milletflower',
     category: 'purees',
     age: '6M+',
@@ -41,6 +45,7 @@ const TT_PRODUCTS = [
   },
   {
     handle: 'heartbeet',
+    image: 'https://cdn.shopify.com/s/files/1/0697/8345/3953/files/IMG_9055-Enhanced-NR_030500f0-1d34-4894-867a-425e459786d2.jpg?width=600',
     name: 'Heartbeet',
     category: 'purees',
     age: '6M+',
@@ -49,6 +54,7 @@ const TT_PRODUCTS = [
   },
   {
     handle: 'tropical-quinoa',
+    image: 'https://cdn.shopify.com/s/files/1/0697/8345/3953/files/IMG_8961-Enhanced-NR_74fd37d6-5509-4782-8543-997538dc3a3a.jpg?width=600',
     name: 'Tropical Quinoa',
     category: 'purees',
     age: '6M+',
@@ -57,6 +63,7 @@ const TT_PRODUCTS = [
   },
   {
     handle: 'labneh',
+    image: 'https://cdn.shopify.com/s/files/1/0697/8345/3953/files/IMG_9699-Enhanced-NR.jpg?width=600',
     name: 'Labneh',
     category: 'meals',
     age: '7M+',
@@ -65,6 +72,7 @@ const TT_PRODUCTS = [
   },
   {
     handle: 'tiny-balls-24m',
+    image: 'https://cdn.shopify.com/s/files/1/0697/8345/3953/files/IMG_8746-Enhanced-NR.jpg?width=600',
     name: 'Tiny Balls (24M+)',
     category: 'meals',
     age: '24M+',
@@ -73,6 +81,7 @@ const TT_PRODUCTS = [
   },
   {
     handle: 'cake',
+    image: 'https://cdn.shopify.com/s/files/1/0697/8345/3953/files/Smash_Cake.jpg?width=600',
     name: 'Baby-Friendly Cake',
     category: 'cakes',
     age: '12M+',

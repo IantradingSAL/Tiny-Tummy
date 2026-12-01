@@ -79,23 +79,30 @@ async function ttLoadCatalog() {
   } catch (e) { return null; }
 }
 
+var TT_CAT_LABEL = { purees: 'Purée', meals: 'Finger food', cakes: 'Cakes & treats' };
+var TT_WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
+
 function ttProductCard(p) {
   var card = document.createElement('article');
-  card.className = 'card';
+  card.className = 'card pcard' + (p.available === false ? ' is-out' : '');
   card.dataset.category = p.category;
+  var link = p.buy ? (p.choose ? p.buy : TT_SHOP + '/products/' + p.handle) : '';
   card.innerHTML =
-    '<div class="photo"><img loading="lazy" alt="' + ttEsc(p.name) + '"></div>' +
+    '<div class="photo">' + (link ? '<a href="' + ttEsc(link) + '" tabindex="-1" aria-hidden="true">' : '') + '<img loading="lazy" alt="' + ttEsc(p.name) + '">' + (link ? '</a>' : '') +
+      (p.age ? '<span class="p-age">' + ttEsc(p.age) + '</span>' : '') +
+      (p.available === false ? '<span class="p-out">Sold out for now</span>' : '') + '</div>' +
     '<div class="body">' +
-    '  <div class="meta"><h3>' + ttEsc(p.name) + '</h3>' + (p.age ? '<span class="tag">' + ttEsc(p.age) + '</span>' : '') + '</div>' +
-    (p.desc ? '  <p class="desc">' + p.desc + '</p>' : '') +
-    '  <div class="meta">' + ttPrice(p) +
-    '    <div class="actions">' +
-    (p.buy ? (p.available
-      ? '<a class="btn btn-primary btn-sm" href="' + ttEsc(p.buy) + '" rel="noopener">' + (p.choose ? 'Choose &amp; buy' : 'Buy online') + '</a> '
-      : '<span class="btn btn-sm" aria-disabled="true" style="opacity:.55;cursor:default">Sold out</span> ') : '') +
-    '<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="' +
-    ttWaLink(p.name) + '">' + (p.buy ? 'WhatsApp' : 'Order on WhatsApp') + '</a></div>' +
-    '  </div>' +
+      '<span class="p-cat">' + (TT_CAT_LABEL[p.category] || '') + '</span>' +
+      '<h3>' + ttEsc(p.name) + '</h3>' +
+      (p.desc ? '<p class="desc">' + p.desc + '</p>' : '') +
+      '<div class="p-foot">' + ttPrice(p) + '</div>' +
+      '<div class="p-btns">' +
+        (p.buy ? (p.available !== false
+          ? '<a class="btn btn-buy" href="' + ttEsc(p.buy) + '" rel="noopener">' + (p.choose ? 'Choose size' : 'Add to order') + '</a>'
+          : '<span class="btn btn-buy is-off" aria-disabled="true">Sold out</span>')
+          : '<a class="btn btn-buy" target="_blank" rel="noopener" href="' + ttWaLink(p.name) + '">Order on WhatsApp</a>') +
+        (p.buy ? '<a class="btn-wa-ic" target="_blank" rel="noopener" title="Ask us on WhatsApp" aria-label="Ask about ' + ttEsc(p.name) + ' on WhatsApp" href="' + ttWaLink(p.name) + '">' + TT_WA_SVG + '</a>' : '') +
+      '</div>' +
     '</div>';
   var img = card.querySelector('img');
   img.onerror = function () { img.onerror = null; img.src = ttPlaceholder(p.name); };
@@ -103,30 +110,54 @@ function ttProductCard(p) {
   return card;
 }
 
-/* Render products into #product-grid; optional filter pills in .filters. */
+function ttSkeletons(grid, n) {
+  grid.innerHTML = '';
+  for (var i = 0; i < n; i++) {
+    var d = document.createElement('div'); d.className = 'card pcard sk';
+    d.innerHTML = '<div class="photo"></div><div class="body"><span></span><span></span><span></span></div>';
+    grid.appendChild(d);
+  }
+}
+
+/* Render products into #product-grid. On the menu page: category pills (with counts),
+   search (#menu-search) and sort (#menu-sort) when present. */
 async function ttRenderProducts(opts) {
   opts = opts || {};
   var grid = document.getElementById('product-grid');
   if (!grid) return;
+  ttSkeletons(grid, opts.limit || 8);
   var products = (await ttLoadCatalog()) || (await ttLoadProducts());
-  if (opts.limit) products = products.filter(function (p) { return p.available !== false; }).slice(0, opts.limit);
+  if (opts.limit) products = products.filter(function (p) { return p.available !== false && p.image && p.image.indexOf('images/') !== 0; }).slice(0, opts.limit);
 
-  function draw(cat) {
+  var state = { cat: 'all', q: '', sort: 'pop' };
+  var search = document.getElementById('menu-search'), sort = document.getElementById('menu-sort'), count = document.getElementById('menu-count');
+  function draw() {
+    var q = state.q.trim().toLowerCase();
+    var list = products.filter(function (p) {
+      return (state.cat === 'all' || p.category === state.cat) && (!q || (p.name + ' ' + (p.desc || '')).toLowerCase().indexOf(q) >= 0);
+    });
+    if (state.sort === 'low') list = list.slice().sort(function (a, b) { return (a.price || 0) - (b.price || 0); });
+    else if (state.sort === 'high') list = list.slice().sort(function (a, b) { return (b.price || 0) - (a.price || 0); });
+    else if (state.sort === 'name') list = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    else list = list.slice().sort(function (a, b) { return (a.available === false) - (b.available === false); });
     grid.innerHTML = '';
-    products
-      .filter(function (p) { return !cat || cat === 'all' || p.category === cat; })
-      .forEach(function (p) { grid.appendChild(ttProductCard(p)); });
+    list.forEach(function (p) { grid.appendChild(ttProductCard(p)); });
+    if (!list.length) grid.innerHTML = '<p class="menu-empty">Nothing matches that yet. Try another word, or <a href="' + ttWaLink(state.q || 'something special') + '" target="_blank" rel="noopener">ask us on WhatsApp</a>.</p>';
+    if (count) count.textContent = list.length + (list.length === 1 ? ' dish' : ' dishes');
   }
-  draw('all');
+  draw();
 
   var pills = document.querySelectorAll('.filters button');
   pills.forEach(function (b) {
+    var n = b.dataset.cat === 'all' ? products.length : products.filter(function (p) { return p.category === b.dataset.cat; }).length;
+    if (!b.querySelector('.n')) b.insertAdjacentHTML('beforeend', ' <span class="n">' + n + '</span>');
     b.addEventListener('click', function () {
       pills.forEach(function (x) { x.classList.remove('active'); });
-      b.classList.add('active');
-      draw(b.dataset.cat);
+      b.classList.add('active'); state.cat = b.dataset.cat; draw();
     });
   });
+  if (search) search.addEventListener('input', function () { state.q = search.value; draw(); });
+  if (sort) sort.addEventListener('change', function () { state.sort = sort.value; draw(); });
 }
 
 /* Give every standalone photo box a graceful fallback too. */
