@@ -11,6 +11,7 @@
      a product ("Heartbeet")           → open orders containing it + its recipe
      an ingredient ("carrots")         → stock and lots, opens Inventory
      "doctors" / "doctors to approve"   → the Family portal's doctor directory (Doctors page)
+     "ltv", "cac", "margin", "vat", "invoice"  → figures from the Analytics page
      "shopify" / "online orders" / "#1042" → the online store (Shopify Store page): orders today,
                                          to fulfil, customers, out-of-stock products, one order
    Uses the dashboard's own data and respects module permissions.
@@ -222,6 +223,20 @@
     }), aPage('doctors', 'Approve them on the Doctors page')) + '<div>' + appr.length + ' approved doctors in the directory.</div>';
   }
 
+  /* ── Analytics (LTV, CAC, margin, VAT, invoices) — data from js/analytics.js ── */
+  function analytics(q) {
+    if (!allowed('analytics')) return noAccess('Analytics');
+    var A = window.ttAnalytics;
+    if (!A || !A.hasCode()) return 'Analytics needs the staff access code. ' + aPage('analytics', 'Open the Analytics page') + ' and enter it once.';
+    var s = A.summary();
+    if (!s) { A.load(); return 'Loading the figures… ask again in a few seconds, or ' + aPage('analytics', 'open Analytics') + '.'; }
+    var m = function (n) { return '$' + Number(n || 0).toFixed(2); };
+    return '<div><b>Sales (' + esc(s.period === 'all' ? 'all synced orders' : s.period === 'month' ? 'this month' : s.period === 'lastmonth' ? 'last month' : 'last ' + s.period + ' days') + ')</b>: ' + m(s.P.gross) + ' incl. VAT · ' + s.P.orders + ' orders · gross margin ' + s.P.gm + '% · VAT collected ' + m(s.P.vat) + '</div>' +
+      '<div><b>LTV</b>: first-year value ' + m(s.L.yrRev) + ' (' + m(s.L.yrGp) + ' gross profit) · lifetime so far ' + m(s.L.avgRev) + ' · ' + s.L.repeat + '% reorder</div>' +
+      '<div><b>CAC</b>: ' + (s.cac != null ? m(s.cac) + ' · LTV : CAC ' + (s.L.yrGp / s.cac).toFixed(1) + ' : 1' : 'no marketing spend entered yet') + '</div>' +
+      (s.requests ? '<div>' + s.requests + ' invoice request' + (s.requests > 1 ? 's' : '') + ' waiting.</div>' : '') + aPage('analytics', 'Open Analytics');
+  }
+
   /* ── router ── */
   function has(q, words) { return words.some(function (w) { return new RegExp('(^|[^a-z])' + w).test(q); }); }
   window.ttOpsAsk = function (raw) {
@@ -241,6 +256,7 @@
 
     if (has(q, ['shopify', 'online', 'website', 'web order', 'web shop', 'e-shop', 'eshop']) || /#\s?\d{4,6}\b/.test(q)) return shopify(q);
     if (has(q, ['doctor', 'pediatric', 'paediatric', 'médecin', 'medecin'])) return doctors(q);
+    if (has(q, ['ltv', 'cac', 'lifetime', 'acquisition', 'margin', 'profit', 'vat', 'tva', 'invoice', 'facture', 'analytics', 'p&l', 'revenue', 'sales report'])) return analytics(q);
     if (has(q, ['cahier', 'specification', 'spec ', 'protocol'])) {
       if (!allowed('cahier')) return noAccess('cahier des charges');
       nav('cahier'); return 'Opening the <b>Cahier des charges</b> — current version in French and English, with every previous version.';

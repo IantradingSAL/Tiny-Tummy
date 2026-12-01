@@ -64,6 +64,10 @@ reprises.
   contactent par WhatsApp ou téléphone et partagent le dossier d'un enfant ;
   les médecins ont leur propre espace avec leurs patients et ajoutent notes,
   croissance, vaccins et allergies (01/12/2026, #24).
+- **Analytique** : tableau de bord des ventes, valeur vie client (LTV) et
+  coût d'acquisition (CAC), coûts par produit et compte de résultat mensuel,
+  TVA, factures fiscales numérotées avec un formulaire client pour les
+  coordonnées de facturation, et un rapport complet imprimable (01/12/2026, #25).
 - **Acheter en ligne sur le site** : le menu affiche les produits en direct de
   la boutique avec leurs prix et un bouton *Acheter en ligne* vers le paiement
   Shopify ; WhatsApp reste disponible (01/12/2026, #17).
@@ -277,6 +281,7 @@ Le menu est regroupé par métier :
 | Production | Stock · Lots | Stock par lots, FEFO, péremption, réapprovisionnement |
 | Production | Réquisitions | Demandes d'achat |
 | Livraison | Expédition · Livreurs | Vue Tableau (cartes prêtes / en route, carte en direct, livreurs) et vue Liste (chaque livraison : statut, livreur, adresse et distance, heures prête / départ / arrivée prévue / livrée, minutes de route, à l'heure ou en retard ; filtres statut, période, livreur ; expédier, position, retard et livrée depuis la ligne ; totaux : km, temps moyen, % à l'heure ; CSV) |
+| Finances | Analytique | Ventes, LTV & CAC, coûts & compte de résultat mensuel, TVA, factures fiscales et demandes de facture des clients, rapport complet (section 13) |
 | Finances | Fournisseurs · Dettes | Facture fournisseur = entrée en stock (scannée ou saisie), dettes ; une fiche par fournisseur (relevé, paiements, factures, articles, coordonnées) |
 | Qualité | ISO 22000 | Liste de contrôle clause par clause avec responsable et preuve |
 | Qualité | Réclamations | Registre des avis et réclamations |
@@ -695,6 +700,60 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
   serveur : `supabase/functions/tt-shopify` et
   `supabase/functions/shopify-oauth`.
 
+## 13. Analytique — LTV, CAC, coûts, TVA et factures
+
+Tableau de bord → Finances → **Analytique** (permission *Marges et
+rapports* ; demande le code d'accès du personnel). Les chiffres viennent de
+la boutique Shopify (commandes, clients, produits), des recettes de
+Recettes · BOM et des montants saisis sur la page ; ils sont enregistrés sur
+le serveur, donc chaque ordinateur voit les mêmes.
+
+- **Vue d'ensemble** sur une période choisie (7, 30, 90 jours, ce mois, le
+  mois dernier, toutes les commandes synchronisées) : ventes TTC et HT,
+  commandes, panier moyen, part des commandes de nouveaux clients, marge
+  brute, contribution ; ventes par jour, meilleures ventes, ventes par zone,
+  par jour de la semaine et par heure (graphiques avec le chiffre au survol).
+  Les commandes annulées et remboursées sont exclues.
+- **LTV & CAC** : à partir de tous les clients Shopify depuis l'ouverture —
+  valeur de première année (clients arrivés il y a 12 à 24 mois), valeur
+  vie client à ce jour, médiane, commandes par client, taux de réachat, aussi
+  en marge brute ; groupes de clients par trimestre de première commande,
+  segments par nombre de commandes, nouveaux clients payants par mois. Les
+  dépenses marketing sont saisies par mois et par canal ; CAC = dépenses ÷
+  nouveaux clients payants du mois, avec LTV : CAC, délai de récupération en
+  mois et le coût maximal d'un nouveau client pour rester à 3 : 1.
+- **Coûts & P&L** : par produit, prix TTC et HT, coût unitaire issu de la
+  recette liée (ingrédients et temps de cuisine) ou, sans coût de recette, un
+  % de coût matière par défaut ; marge, unités vendues, marge brute (liste
+  avec filtres et CSV). Compte de résultat mensuel : ventes, TVA, ventes HT,
+  coût matière, emballage, livraison, frais de paiement, contribution,
+  marketing, charges d'exploitation (saisies par mois), résultat net.
+- **TVA** : par mois, ventes TTC et HT, TVA collectée (taux et « prix TTC »
+  dans les Réglages, 11 % par défaut), TVA payée sur les achats (saisie par
+  mois), TVA nette et factures émises. Un récapitulatif de travail pour le
+  comptable, pas une déclaration.
+- **Factures fiscales** : émises depuis une commande (lignes, livraison ou
+  remise et coordonnées du client pré-remplies, modifiables) avec les
+  coordonnées de la société des Réglages ; numérotées PRÉFIXE-ANNÉE-00001 par
+  le serveur, jamais réutilisées ; une erreur est annulée (conservée,
+  marquée VOID, avec le motif), pas supprimée. Impression ou PDF depuis le
+  navigateur.
+- **Coordonnées de facturation des clients** : la page publique
+  `invoice.html` (liée en pied de chaque page) recueille le numéro de
+  commande, la société, le numéro TVA / MOF, l'adresse et le contact ; les
+  demandes apparaissent dans l'onglet Factures avec *Émettre* et *Refuser*.
+  Le formulaire est contrôlé et plafonné côté serveur.
+- **Rapport complet** : une page imprimable (Imprimer → PDF) avec synthèse,
+  clients / LTV / CAC, compte de résultat mensuel, marges produits, TVA et
+  factures ; exports CSV des chiffres mensuels, des commandes avec TVA et
+  coût, et des nouveaux clients avec CAC.
+- **Réglages** : coordonnées de la société imprimées sur les factures, taux
+  de TVA, prix TTC, préfixe des factures, % de coût matière par défaut, coût
+  d'emballage et de livraison par commande, % de frais de paiement.
+- Ask me répond à « LTV », « CAC », « margin », « VAT », « invoice ». Base :
+  `supabase/schema8_finance.sql` (fermée au public) ; code serveur :
+  `supabase/functions/tt-finance`.
+
 ---
 
 # Partie C — Ce document : versions, téléchargement et retour arrière
@@ -735,6 +794,9 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 - Tableau de bord : plus d'activité d'exemple — commandes d'exemple (et le stock qu'elles avaient utilisé), demandes d'achat, réclamations, messages, notifications, factures fournisseurs, familles et enfants retirés, inscriptions aux programmes remises à zéro ; retirés une fois des navigateurs qui les avaient, les vrais enregistrements conservés ; Réinitialiser les données de démonstration retiré (01/12/2026, #19).
 - Espace famille avec de vrais comptes (email + mot de passe) pour les parents et les médecins : fiches des enfants, annuaire des médecins (nom, zone, près de moi par distance), boutons message WhatsApp / appel WhatsApp / appel téléphonique, partage et arrêt du partage, espace médecin avec patients, notes, croissance, vaccins et mise à jour des allergies (tracée) ; règles d'accès appliquées dans la base (01/12/2026, #24).
 - Tableau de bord : page Médecins pour valider, refuser ou suspendre les médecins avant leur apparition dans l'annuaire ; Ask me répond à « doctors to approve » (01/12/2026, #24).
+- Tableau de bord : page Analytique (Finances) — vue d'ensemble avec graphiques, LTV & CAC avec dépenses marketing mensuelles, coûts à partir des recettes liées et compte de résultat mensuel avec charges d'exploitation, TVA par mois avec TVA sur achats, factures fiscales (numéros séquentiels, annulation, impression / PDF), demandes de facture des clients, rapport complet et exports CSV, réglages société, TVA et hypothèses de coût ; Ask me répond aux questions LTV, CAC, marge, TVA et facture (01/12/2026, #25).
+- Site : page de demande de facture fiscale (invoice.html), liée en pied de chaque page (01/12/2026, #25).
+- Tableau de bord : un lien qui ouvre directement une page (#shopify, #doctors, #analytics) ouvre bien cette page (01/12/2026, #25).
 - Site, Pourquoi nous : en-tête photo avec la couverture « why moms trust us » de la boutique en ligne, une introduction plus chaleureuse, un bouton Shark Tank et une rangée de photos de plats (01/12/2026, #23).
 - Site, Accueil : image principale reprise de la photo du site de la boutique en ligne et bandeau photo « From our kitchen » des plats mis en avant par la boutique (01/12/2026, #22).
 - Site, page Menu : bandeau photo avec recherche, boutons de catégorie avec leur nombre, tri (nos choix, prix, nom), fiches produit avec la photo de la boutique, badge d'âge, prix, Add to order / Choose size et un bouton WhatsApp, cartes d'attente pendant le chargement ; liste intégrée avec les photos de la boutique ; textes plus chaleureux et plus simples sur l'Accueil et le Menu (01/12/2026, #21).
