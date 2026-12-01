@@ -689,6 +689,7 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 - Site : menu tiré des produits en direct de la boutique avec Acheter en ligne (paiement Shopify), Épuisé, prix « À partir de » ; WhatsApp conservé (01/12/2026, #17).
 - Tableau de bord : le bandeau du mode démonstration retiré du haut de chaque page (01/12/2026, #17).
 - Chaque produit Shopify actif relié automatiquement à une recette (même identifiant ou même nom, sinon une recette créée à partir du produit), bouton Link all products to recipes ; l'article d'une commande en ligne sans recette voit sa recette créée à l'arrivée au lieu que la commande soit laissée de côté (01/12/2026, #18).
+- Site : photos de la page d'accueil (image principale et tuiles Purées, Finger food et Gâteaux) reprises des photos produits de la boutique en ligne (01/12/2026, #19).
 
 ### V1.2 — du 18/11/2026 au 30/11/2026 (mise en service le 18/11/2026)
 

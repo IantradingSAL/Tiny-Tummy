@@ -616,6 +616,7 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 - Website: menu from the store's live products with Buy online (Shopify checkout), Sold out, From prices; WhatsApp kept (01/12/2026, #17).
 - Dashboard: the demonstration-mode banner removed from the top of every page (01/12/2026, #17).
 - Every active Shopify product linked to a recipe automatically (same handle or name, else a recipe created from the product), Link all products to recipes button; an online order item without a recipe gets one created on arrival instead of the order being left out (01/12/2026, #18).
+- Website: home page photos (main picture and the Purees, Finger Food and Cakes tiles) taken from the online store's own product photos (01/12/2026, #19).
 
 ### V1.2 — from 18/11/2026 to 30/11/2026 (live on 18/11/2026)
 
