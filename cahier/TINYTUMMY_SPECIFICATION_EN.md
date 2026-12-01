@@ -56,6 +56,11 @@ particular order, customer or invoice) are not.
 - **Each Shopify product is linked to its recipe** (Recipes · BOM), or a
   recipe is created from it in one click (01/12/2026, #17); since
   01/12/2026 every active product is linked automatically (#18).
+- **Family accounts and a doctor directory**: parents add their children,
+  find an approved doctor by name, area or distance, contact them by
+  WhatsApp or phone and share a child's record; doctors have their own space
+  with their patients and add notes, growth, vaccines and allergies
+  (01/12/2026, #24).
 - **Buy online on the website**: the menu shows the store's live products
   with prices and a *Buy online* button to the Shopify checkout; WhatsApp
   stays available (01/12/2026, #17).
@@ -203,6 +208,34 @@ checklist, programs, delivery agents) is present.
   become reminders for the family. The link is random, stored only as a hash,
   expires and can be revoked at any time; the doctor needs no account.
 
+### 3 bis. Family accounts and the doctor directory
+
+- **Accounts** (`family.html` for parents, `doctor.html` for doctors): email
+  and password, with a reset link by email. Each person works from any
+  device; the data is kept on the server (Supabase), not in the browser.
+- **Parents** add each child (name, birth date, sex, allergies, health
+  conditions, notes) and see only their own children.
+- **Doctors** sign up with their specialty, clinic, area, optional clinic
+  location, phone, WhatsApp and licence number. They stay *pending* until
+  Tiny Tummy approves them in the dashboard (*Doctors*); only approved
+  doctors appear in the directory.
+- **Finding a doctor**: by name, clinic or specialty, by area, or *Near me*
+  (the phone's location), sorted by distance from the clinic pin or, without
+  a pin, from the centre of the doctor's area.
+- **Contacting a doctor**: on every doctor card, *WhatsApp* (message),
+  *WhatsApp call* (opens the chat, where the parent taps the call icon) and
+  *Call* (phone). Doctors reach the parent the same way from the child's
+  record.
+- **Sharing**: the parent shares a child with an approved doctor and can stop
+  sharing at any time. The doctor then sees the child in *My patients*, reads
+  the record and adds notes, growth and vaccines and updates allergies; the
+  parent sees all of it on the child's profile. Every allergy change is
+  kept with who made it and when.
+- **Protection**: these rules are enforced in the database (row-level
+  security): a parent never sees another family, a doctor sees only the
+  children shared with them and only while approved, and cannot change a
+  child's name or birth date. Database: `supabase/schema7_care.sql`.
+
 ## 4. Operations dashboard — modules
 
 The menu is grouped by trade:
@@ -222,6 +255,7 @@ The menu is grouped by trade:
 | Quality | ISO 22000 | Clause-by-clause checklist with owner and evidence |
 | Quality | Complaints | Feedback & complaints register |
 | Team | Team Chat, Notifications, Activity Log, Team · Access | |
+| Team | Doctors | Doctors who signed up for the Family portal directory: licence, clinic, area, contact, patients; Approve, Reject, Suspend with a note to the doctor (staff access code) |
 | System | Cahier des charges | This document: version in force, FR/EN, every earlier version |
 | System | Settings | Database connection, where the data is kept |
 
@@ -623,6 +657,8 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 - Dashboard: the demonstration-mode banner removed from the top of every page (01/12/2026, #17).
 - Every active Shopify product linked to a recipe automatically (same handle or name, else a recipe created from the product), Link all products to recipes button; an online order item without a recipe gets one created on arrival instead of the order being left out (01/12/2026, #18).
 - Dashboard: no sample activity — sample orders (and the stock they used), requisitions, complaints, chat, notifications, supplier invoices, families and children removed, programme enrolments set to zero; removed once from browsers that had them, real records kept; Reset demo data removed (01/12/2026, #19).
+- Family portal with real accounts (email + password) for parents and doctors: children's profiles, doctor directory (name, area, near me by distance), WhatsApp message / WhatsApp call / phone call buttons, sharing and stop sharing, doctor space with patients, notes, growth, vaccines and allergy updates (logged); access rules enforced in the database (01/12/2026, #24).
+- Dashboard: Doctors page to approve, reject or suspend doctors before they appear in the directory; Ask me answers "doctors to approve" (01/12/2026, #24).
 - Website, Why Us: photo header with the online store's "why moms trust us" cover, a warmer introduction, Shark Tank button and a row of dish photos (01/12/2026, #23).
 - Website, Home: main picture from the online store's own website photo and a "From our kitchen" photo strip of dishes the store features (01/12/2026, #22).
 - Website, Menu page: photo banner with search, category buttons with counts, sorting (our picks, price, name), product cards with the store's photo, age badge, price, Add to order / Choose size and a WhatsApp button, loading placeholders; built-in list with the store's photos; warmer, plainer wording on Home and Menu (01/12/2026, #21).

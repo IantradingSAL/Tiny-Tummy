@@ -57,6 +57,10 @@
       ['How do I create an order?', 'new order create add', 'Tap <b>New order</b> at the top right.'],
       ['What does "late" mean?', 'late overdue red', 'The kitchen has passed the planned finish time for that order.'],
       ['Why is there a red STOP?', 'stop allergy red alert child', 'The order contains an ingredient the child is allergic to (from the Family portal). Call the parent before cooking.']] },
+    'dash-doctors': { title: 'Doctors', intro: 'Doctors who signed up on the doctor page. Check the licence, then approve: approved doctors appear in the parents\' directory in the Family portal.', qa: [
+      ['How do I approve a doctor?', 'approve accept validate doctor pending', 'Check the licence number and details, then tap <b>Approve</b>. The doctor appears in the directory straight away.'],
+      ['What does Suspend do?', 'suspend block remove hide doctor', 'It hides the doctor from the directory and stops their access to the children shared with them. You can approve them again later.'],
+      ['Why do I need the access code?', 'access code locked password', 'The page shows doctors\' personal details. It uses the same staff code as the Shopify Store page.']] },
     'dash-shopify': { title: 'Shopify Store', intro: 'The online store\'s orders, customers and products, synced from Shopify every 30 minutes. Needs the Shopify access code once per browser.', qa: [
       ['Where do I get the access code?', 'access code password key enter locked', 'A super admin gives it to you. Enter it once on this page; <b>Forget</b> (the exit icon at the top) removes it from this browser.'],
       ['How fresh is the data?', 'sync fresh update late new order refresh', 'It syncs by itself every 30 minutes (time shown at the top). <b>Sync now</b> pulls the latest orders right away; <b>Reload</b> just re-reads what is already synced.'],
