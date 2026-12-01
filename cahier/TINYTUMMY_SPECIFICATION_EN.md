@@ -159,8 +159,11 @@ sign-in and file storage at Supabase (Postgres + Auth + Storage):
   kitchen, recipes, stock, purchasing, delivery, quality (ISO 22000),
   complaints, team and access.
 
-While Supabase is not connected, the dashboard and portal run on demonstration
-data in the browser; nothing is lost and nothing is shared.
+The dashboard's own records (orders, kitchen, recipes, stock…) are kept in the
+browser until its database tables are connected; the online store's data is
+kept on the server (section 12). The dashboard starts without sample activity:
+only the set-up (recipes, ingredients, lots, suppliers, team, roles, ISO
+checklist, programs, delivery agents) is present.
 
 ## 2. Public website
 
@@ -217,7 +220,7 @@ The menu is grouped by trade:
 | Quality | Complaints | Feedback & complaints register |
 | Team | Team Chat, Notifications, Activity Log, Team · Access | |
 | System | Cahier des charges | This document: version in force, FR/EN, every earlier version |
-| System | Settings | Database connection, demo data |
+| System | Settings | Database connection, where the data is kept |
 
 **Ask me (staff).** On every dashboard page, the **Ask me** button answers
 questions about the live operation and takes the employee straight to the
@@ -616,6 +619,8 @@ Each order, client, recipe or ingredient in the answer is a link to it.
 - Website: menu from the store's live products with Buy online (Shopify checkout), Sold out, From prices; WhatsApp kept (01/12/2026, #17).
 - Dashboard: the demonstration-mode banner removed from the top of every page (01/12/2026, #17).
 - Every active Shopify product linked to a recipe automatically (same handle or name, else a recipe created from the product), Link all products to recipes button; an online order item without a recipe gets one created on arrival instead of the order being left out (01/12/2026, #18).
+- Dashboard: no sample activity — sample orders (and the stock they used), requisitions, complaints, chat, notifications, supplier invoices, families and children removed, programme enrolments set to zero; removed once from browsers that had them, real records kept; Reset demo data removed (01/12/2026, #19).
+- Website: home page photos (main picture and the Purees, Finger Food and Cakes tiles) taken from the online store's own product photos (01/12/2026, #19).
 
 ### V1.2 — from 18/11/2026 to 30/11/2026 (live on 18/11/2026)
 

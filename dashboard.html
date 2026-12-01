@@ -1226,6 +1226,7 @@ Object.defineProperty(SEED, 'moves', { enumerable: true, configurable: true, get
     { code: 'TT-2026-039', day: -1, by: 'Chef Nadim', items: [{ product: 'p8', qty: 1 }] },
     { code: 'TT-2026-040', day: 0, by: 'Chef Nadim', items: [{ product: 'p7', qty: 3 }] }
   ];
+  past = [];   // no sample orders: the ledger starts with the lots as received
   past.forEach(function (o, k) {
     var need = {};
     o.items.forEach(function (it) { bom.forEach(function (b) { if (b.product !== it.product) return; var g = byId(ings, b.ing); if (g) need[b.ing] = (need[b.ing] || 0) + bomLineStockQty(b, g) * it.qty; }); });
@@ -1339,6 +1340,44 @@ function consumeFEFO(order) {
 SEED.audit = [];
 /* Family Portal data (shared with portal.html through the same ttops_* storage) */
 ['families', 'children', 'order_child', 'vaccines', 'greetings'].forEach(function (n) { SEED[n] = (window.TT_SEED && TT_SEED[n]) || []; });
+/* ── No sample activity: the dashboard starts with the set-up only (recipes, ingredients, lots,
+   suppliers, team, roles, ISO checklist, programs, agents). Sample orders, requisitions,
+   complaints, chat, notifications, supplier invoices, families and children are not loaded,
+   and a browser that already had them loses them once (real records are kept: only the
+   sample ids are removed). ── */
+(function () {
+  var ACT = ['orders', 'requisitions', 'complaints', 'chat', 'pushlog', 'sup_invoices', 'families', 'children', 'order_child', 'vaccines', 'greetings'];
+  var sample = {};
+  ACT.forEach(function (n) { sample[n] = {}; (SEED[n] || []).forEach(function (r) { sample[n][r.id || (r.id + '|' + r.child)] = 1; }); SEED[n] = []; });
+  (SEED.programs || []).forEach(function (p) { p.enrolled = 0; });
+  try {
+    if (localStorage.getItem('ttops_no_samples_v1')) return;
+    ACT.forEach(function (n) {
+      var raw = localStorage.getItem('ttops_' + n); if (!raw) return;
+      var rows = JSON.parse(raw).filter(function (r) { return !sample[n][r.id || (r.id + '|' + r.child)]; });
+      localStorage.setItem('ttops_' + n, JSON.stringify(rows));
+    });
+    var pr = localStorage.getItem('ttops_programs');
+    if (pr) localStorage.setItem('ttops_programs', JSON.stringify(JSON.parse(pr).map(function (p) { if (/^pr\d$/.test(p.id)) p.enrolled = 0; return p; })));
+    var sp = localStorage.getItem('ttops_sup_payments');      // payments made only for sample invoices
+    if (sp) localStorage.setItem('ttops_sup_payments', JSON.stringify(JSON.parse(sp).filter(function (x) {
+      var a = x.alloc || []; return !a.length || a.some(function (y) { return !sample.sup_invoices[y.inv]; });
+    })));
+    var mv = localStorage.getItem('ttops_moves');             // stock used by the sample orders
+    if (mv) {
+      var rows = JSON.parse(mv), lots = JSON.parse(localStorage.getItem('ttops_lots') || 'null') || SEED.lots;
+      rows = rows.filter(function (m) { return String(m.id).indexOf('sm-u') !== 0; });
+      rows.forEach(function (m) {                              // sample receipts: received = what is in the lot now + real usage
+        if (String(m.id).indexOf('sm-p') !== 0) return;
+        var l = lots.filter(function (x) { return x.lot === m.lot && x.ing === m.ing; })[0]; if (!l) return;
+        var used = 0; rows.forEach(function (u) { if (u.lot === m.lot && u.ing === m.ing && u.qty < 0) used -= u.qty; });
+        m.qty = Math.round((l.qty + used) * 1000) / 1000;
+      });
+      localStorage.setItem('ttops_moves', JSON.stringify(rows));
+    }
+    localStorage.setItem('ttops_no_samples_v1', '1');
+  } catch (e) {}
+})();
 function logAct(module, action, detail) {
   try {
     var rows = store('audit').all();
@@ -1426,7 +1465,7 @@ RENDER.overview = function () {
   }).join('');
 
   return '<div class="pagehead"><div><h1>📊 Overview</h1><div class="sub">Today across the whole operation</div></div>' +
-    '<button class="btn o s" onclick="resetDemo()">↺ Reset demo data</button></div>' +
+    '</div>' +
     '<div class="kpis">' +
     '<div class="kpi click" onclick="nav(\'orders\')"><div class="v">' + orders.length + '</div><div class="l">Orders</div></div>' +
     '<div class="kpi click" onclick="nav(\'kitchen\')"><div class="v">' + active + '</div><div class="l">In pipeline</div></div>' +
@@ -5288,8 +5327,7 @@ RENDER.settings = function () {
     '<li>Paste the project URL + anon key into <b>js/supabase-config.js</b>.</li>' +
     '<li>Create staff logins in Supabase → Authentication → Users, then map them to roles in the Users module.</li>' +
     '<li>For real push notifications, deploy the send-push edge function with VAPID keys — same architecture as the municipality: device registry, send log, and per-device delivered/opened receipts.</li></ol></div>' +
-    '<div class="panel"><h3>🧪 Demo data</h3><p class="muted">Everything you click is saved in this browser only.</p>' +
-    '<p style="margin-top:10px"><button class="btn r s" onclick="resetDemo()">↺ Reset demo data</button></p></div>';
+    '<div class="panel"><h3>💾 Where the data is kept</h3><p class="muted">Orders, kitchen, recipes and stock are saved in this browser. The online store (Shopify) data is kept on the server.</p></div>';
 };
 
 /* ── dialog helpers ── */

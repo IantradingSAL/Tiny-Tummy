@@ -174,9 +174,12 @@ connexion et stockage des fichiers chez Supabase (Postgres + Auth + Storage) :
   l'activité : commandes, cuisine, recettes, stock, achats, livraison, qualité
   (ISO 22000), réclamations, équipe et accès.
 
-Tant que Supabase n'est pas connecté, le tableau de bord et l'Espace famille
-fonctionnent sur des données de démonstration dans le navigateur ; rien n'est
-perdu et rien n'est partagé.
+Les enregistrements propres du tableau de bord (commandes, cuisine, recettes,
+stock…) sont conservés dans le navigateur jusqu'à la connexion de ses tables ;
+les données de la boutique en ligne sont conservées sur le serveur (section
+12). Le tableau de bord démarre sans activité d'exemple : seule la
+configuration (recettes, ingrédients, lots, fournisseurs, équipe, rôles,
+checklist ISO, programmes, livreurs) est présente.
 
 ## 2. Site public
 
@@ -240,7 +243,7 @@ Le menu est regroupé par métier :
 | Qualité | Réclamations | Registre des avis et réclamations |
 | Équipe | Messagerie, Notifications, Journal d'activité, Équipe · Accès | |
 | Système | Cahier des charges | Ce document : version en vigueur, FR/EN, toutes les versions antérieures |
-| Système | Paramètres | Connexion à la base, données de démonstration |
+| Système | Paramètres | Connexion à la base, lieu de conservation des données |
 
 **Ask me (personnel).** Sur chaque page du tableau de bord, le bouton
 **Ask me** répond aux questions sur l'activité en cours et mène l'employé
@@ -689,6 +692,8 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 - Site : menu tiré des produits en direct de la boutique avec Acheter en ligne (paiement Shopify), Épuisé, prix « À partir de » ; WhatsApp conservé (01/12/2026, #17).
 - Tableau de bord : le bandeau du mode démonstration retiré du haut de chaque page (01/12/2026, #17).
 - Chaque produit Shopify actif relié automatiquement à une recette (même identifiant ou même nom, sinon une recette créée à partir du produit), bouton Link all products to recipes ; l'article d'une commande en ligne sans recette voit sa recette créée à l'arrivée au lieu que la commande soit laissée de côté (01/12/2026, #18).
+- Tableau de bord : plus d'activité d'exemple — commandes d'exemple (et le stock qu'elles avaient utilisé), demandes d'achat, réclamations, messages, notifications, factures fournisseurs, familles et enfants retirés, inscriptions aux programmes remises à zéro ; retirés une fois des navigateurs qui les avaient, les vrais enregistrements conservés ; Réinitialiser les données de démonstration retiré (01/12/2026, #19).
+- Site : photos de la page d'accueil (image principale et tuiles Purées, Finger food et Gâteaux) reprises des photos produits de la boutique en ligne (01/12/2026, #19).
 
 ### V1.2 — du 18/11/2026 au 30/11/2026 (mise en service le 18/11/2026)
 
