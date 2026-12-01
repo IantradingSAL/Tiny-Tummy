@@ -191,7 +191,7 @@ section.block.alt { background: var(--paper); }
 }
 .price { font-weight: 700; color: var(--carrot-dark); }
 .card p.desc { font-size: .9rem; color: var(--soft); flex: 1; }
-.card .actions { display: flex; gap: 8px; margin-top: 4px; }
+.card .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
 /* Category tiles */
 .cat-tile {
