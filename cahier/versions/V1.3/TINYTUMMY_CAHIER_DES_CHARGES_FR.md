@@ -59,6 +59,11 @@ reprises.
 - **Chaque produit Shopify est relié à sa recette** (Recettes · BOM), ou une
   recette est créée à partir de lui en un clic (01/12/2026, #17) ; depuis le
   01/12/2026, chaque produit actif est relié automatiquement (#18).
+- **Comptes famille et annuaire des médecins** : les parents ajoutent leurs
+  enfants, trouvent un médecin validé par nom, zone ou distance, le
+  contactent par WhatsApp ou téléphone et partagent le dossier d'un enfant ;
+  les médecins ont leur propre espace avec leurs patients et ajoutent notes,
+  croissance, vaccins et allergies (01/12/2026, #24).
 - **Acheter en ligne sur le site** : le menu affiche les produits en direct de
   la boutique avec leurs prix et un bouton *Acheter en ligne* vers le paiement
   Shopify ; WhatsApp reste disponible (01/12/2026, #17).
@@ -226,6 +231,37 @@ checklist ISO, programmes, livreurs) est présente.
   uniquement sous forme d'empreinte, expire et peut être révoqué à tout moment
   ; le médecin n'a pas besoin de compte.
 
+### 3 bis. Comptes famille et annuaire des médecins
+
+- **Comptes** (`family.html` pour les parents, `doctor.html` pour les
+  médecins) : email et mot de passe, avec un lien de réinitialisation par
+  email. Chacun travaille depuis n'importe quel appareil ; les données sont
+  conservées sur le serveur (Supabase), pas dans le navigateur.
+- **Les parents** ajoutent chaque enfant (nom, date de naissance, sexe,
+  allergies, problèmes de santé, remarques) et ne voient que leurs enfants.
+- **Les médecins** s'inscrivent avec leur spécialité, leur cabinet, leur
+  zone, l'emplacement du cabinet (facultatif), téléphone, WhatsApp et numéro
+  d'inscription à l'Ordre. Ils restent *en attente* jusqu'à la validation de
+  Tiny Tummy dans le tableau de bord (*Médecins*) ; seuls les médecins
+  validés apparaissent dans l'annuaire.
+- **Trouver un médecin** : par nom, cabinet ou spécialité, par zone, ou
+  *Près de moi* (la position du téléphone), trié par distance à partir de
+  l'emplacement du cabinet ou, à défaut, du centre de la zone du médecin.
+- **Contacter un médecin** : sur chaque fiche, *WhatsApp* (message),
+  *Appel WhatsApp* (ouvre la conversation, où le parent touche l'icône
+  d'appel) et *Appeler* (téléphone). Les médecins joignent le parent de la
+  même façon depuis le dossier de l'enfant.
+- **Partage** : le parent partage un enfant avec un médecin validé et peut
+  arrêter à tout moment. Le médecin voit alors l'enfant dans *Mes patients*,
+  consulte le dossier et ajoute notes, croissance et vaccins et met à jour
+  les allergies ; le parent voit tout sur la fiche de l'enfant. Chaque
+  changement d'allergie est conservé avec son auteur et sa date.
+- **Protection** : ces règles sont appliquées dans la base de données
+  (sécurité au niveau des lignes) : un parent ne voit jamais une autre
+  famille, un médecin ne voit que les enfants partagés avec lui et seulement
+  tant qu'il est validé, et ne peut pas changer le nom ni la date de
+  naissance d'un enfant. Base : `supabase/schema7_care.sql`.
+
 ## 4. Tableau de bord des opérations — modules
 
 Le menu est regroupé par métier :
@@ -245,6 +281,7 @@ Le menu est regroupé par métier :
 | Qualité | ISO 22000 | Liste de contrôle clause par clause avec responsable et preuve |
 | Qualité | Réclamations | Registre des avis et réclamations |
 | Équipe | Messagerie, Notifications, Journal d'activité, Équipe · Accès | |
+| Équipe | Médecins | Médecins inscrits pour l'annuaire de l'Espace famille : numéro d'inscription, cabinet, zone, contact, patients ; Valider, Refuser, Suspendre avec une note au médecin (code d'accès du personnel) |
 | Système | Cahier des charges | Ce document : version en vigueur, FR/EN, toutes les versions antérieures |
 | Système | Paramètres | Connexion à la base, lieu de conservation des données |
 
@@ -696,6 +733,8 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 - Tableau de bord : le bandeau du mode démonstration retiré du haut de chaque page (01/12/2026, #17).
 - Chaque produit Shopify actif relié automatiquement à une recette (même identifiant ou même nom, sinon une recette créée à partir du produit), bouton Link all products to recipes ; l'article d'une commande en ligne sans recette voit sa recette créée à l'arrivée au lieu que la commande soit laissée de côté (01/12/2026, #18).
 - Tableau de bord : plus d'activité d'exemple — commandes d'exemple (et le stock qu'elles avaient utilisé), demandes d'achat, réclamations, messages, notifications, factures fournisseurs, familles et enfants retirés, inscriptions aux programmes remises à zéro ; retirés une fois des navigateurs qui les avaient, les vrais enregistrements conservés ; Réinitialiser les données de démonstration retiré (01/12/2026, #19).
+- Espace famille avec de vrais comptes (email + mot de passe) pour les parents et les médecins : fiches des enfants, annuaire des médecins (nom, zone, près de moi par distance), boutons message WhatsApp / appel WhatsApp / appel téléphonique, partage et arrêt du partage, espace médecin avec patients, notes, croissance, vaccins et mise à jour des allergies (tracée) ; règles d'accès appliquées dans la base (01/12/2026, #24).
+- Tableau de bord : page Médecins pour valider, refuser ou suspendre les médecins avant leur apparition dans l'annuaire ; Ask me répond à « doctors to approve » (01/12/2026, #24).
 - Site, Pourquoi nous : en-tête photo avec la couverture « why moms trust us » de la boutique en ligne, une introduction plus chaleureuse, un bouton Shark Tank et une rangée de photos de plats (01/12/2026, #23).
 - Site, Accueil : image principale reprise de la photo du site de la boutique en ligne et bandeau photo « From our kitchen » des plats mis en avant par la boutique (01/12/2026, #22).
 - Site, page Menu : bandeau photo avec recherche, boutons de catégorie avec leur nombre, tri (nos choix, prix, nom), fiches produit avec la photo de la boutique, badge d'âge, prix, Add to order / Choose size et un bouton WhatsApp, cartes d'attente pendant le chargement ; liste intégrée avec les photos de la boutique ; textes plus chaleureux et plus simples sur l'Accueil et le Menu (01/12/2026, #21).

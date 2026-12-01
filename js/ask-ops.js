@@ -10,6 +10,7 @@
      a client's name ("Rana")          → their orders, cases and phone
      a product ("Heartbeet")           → open orders containing it + its recipe
      an ingredient ("carrots")         → stock and lots, opens Inventory
+     "doctors" / "doctors to approve"   → the Family portal's doctor directory (Doctors page)
      "shopify" / "online orders" / "#1042" → the online store (Shopify Store page): orders today,
                                          to fulfil, customers, out-of-stock products, one order
    Uses the dashboard's own data and respects module permissions.
@@ -208,6 +209,19 @@
       '<span style="color:#64808e">Synced ' + (last ? esc(S.dt(last)) : 'never') + '.</span> ' + shopLink('Open the Shopify Store page', 'orders');
   }
 
+  /* ── Doctors (directory for the Family portal) — data from js/doctors-admin.js ── */
+  function doctors(q) {
+    if (!allowed('doctors')) return noAccess('Doctors');
+    var A = window.ttDoctorsAdmin;
+    if (!A || !A.hasCode()) return 'The doctors list needs the staff access code. ' + aPage('doctors', 'Open the Doctors page') + ' and enter it once.';
+    var L = A.list();
+    if (!L) { A.load(); return 'Loading the doctors… ask again in a few seconds, or ' + aPage('doctors', 'open the Doctors page') + '.'; }
+    var pend = L.filter(function (d) { return d.status === 'pending'; }), appr = L.filter(function (d) { return d.status === 'approved'; });
+    return list('Doctors waiting for approval (' + pend.length + ')', pend.map(function (d) {
+      return '<li><b>' + esc(d.full_name) + '</b> · ' + esc(d.specialty) + ' · ' + esc(d.area || '') + ' <span style="color:#64808e">(licence ' + esc(d.license_no || '—') + ')</span></li>';
+    }), aPage('doctors', 'Approve them on the Doctors page')) + '<div>' + appr.length + ' approved doctors in the directory.</div>';
+  }
+
   /* ── router ── */
   function has(q, words) { return words.some(function (w) { return new RegExp('(^|[^a-z])' + w).test(q); }); }
   window.ttOpsAsk = function (raw) {
@@ -226,6 +240,7 @@
     }
 
     if (has(q, ['shopify', 'online', 'website', 'web order', 'web shop', 'e-shop', 'eshop']) || /#\s?\d{4,6}\b/.test(q)) return shopify(q);
+    if (has(q, ['doctor', 'pediatric', 'paediatric', 'médecin', 'medecin'])) return doctors(q);
     if (has(q, ['cahier', 'specification', 'spec ', 'protocol'])) {
       if (!allowed('cahier')) return noAccess('cahier des charges');
       nav('cahier'); return 'Opening the <b>Cahier des charges</b> — current version in French and English, with every previous version.';

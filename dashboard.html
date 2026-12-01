@@ -708,6 +708,7 @@ table.pm tfoot td { font-size:.74rem; font-weight:700; color:var(--soft); border
     <a data-m="notify"><span>🔔</span><em>Notifications</em></a>
     <a data-m="audit"><span>📜</span><em>Activity Log</em></a>
     <a data-m="users"><span>👥</span><em>Team · Access</em></a>
+    <a data-m="doctors"><span>🩺</span><em>Doctors</em></a>
     <div class="grp">System</div>
     <a data-m="cahier"><span>📘</span><em>Cahier des charges</em></a>
     <a data-m="settings"><span>⚙️</span><em>Settings</em></a>
@@ -844,12 +845,13 @@ var PERM_KEYS = [
   ['audit_view', 'Activity log (who did what, when)'],
   ['users_manage', 'Users & permissions'],
   ['cahier_view', 'Cahier des charges (specification)'],
-  ['shopify_view', 'Shopify store (online orders, customers, products)']
+  ['shopify_view', 'Shopify store (online orders, customers, products)'],
+  ['doctors_manage', 'Doctors directory (approve doctors)']
 ];
 var ROLES = ['super_admin', 'manager', 'kitchen', 'delivery', 'support'];
 SEED.role_perms = (function () {
   var def = {
-    manager: ['orders_manage','kitchen_manage','inventory_manage','bom_manage','delivery_manage','suppliers_manage','iso_manage','complaints_manage','programs_manage','chat_use','push_send','reports_view','audit_view','cahier_view','shopify_view'],
+    manager: ['orders_manage','kitchen_manage','inventory_manage','bom_manage','delivery_manage','suppliers_manage','iso_manage','complaints_manage','programs_manage','chat_use','push_send','reports_view','audit_view','cahier_view','shopify_view','doctors_manage'],
     kitchen: ['kitchen_manage','inventory_manage','chat_use'],
     delivery: ['delivery_manage','chat_use'],
     support: ['orders_manage','complaints_manage','chat_use']
@@ -1276,7 +1278,7 @@ function roleDefault(role, key) {
   return d ? d.allowed : false;
 }
 var MODULE_PERMS = {
-  overview: 'reports_view', orders: 'orders_manage', programs: 'programs_manage', shopify: 'shopify_view',
+  overview: 'reports_view', orders: 'orders_manage', programs: 'programs_manage', shopify: 'shopify_view', doctors: 'doctors_manage',
   kitchen: 'kitchen_manage', bom: 'bom_manage', inventory: 'inventory_manage',
   requisitions: 'inventory_manage', delivery: 'delivery_manage', suppliers: 'suppliers_manage', iso: 'iso_manage',
   complaints: 'complaints_manage', chat: 'chat_use', notify: 'push_send',
@@ -1405,7 +1407,7 @@ function goCases(f) { caseFilter = f; caseCat = 'all'; nav('complaints'); }
 function goSup(f) { supFilter = f; nav('suppliers'); }
 
 /* ── router ── */
-var VIEWS = ['overview','orders','programs','shopify','kitchen','bom','inventory','requisitions','delivery','suppliers','iso','complaints','chat','notify','audit','users','cahier','settings'];
+var VIEWS = ['overview','orders','programs','shopify','doctors','kitchen','bom','inventory','requisitions','delivery','suppliers','iso','complaints','chat','notify','audit','users','cahier','settings'];
 var current = 'overview';
 function nav(m) {
   REQ_FOCUS = null; // the Requisitions "focus on one order" view only lasts until the next page change
@@ -5053,7 +5055,7 @@ var PERM_ICON = {
   orders_manage: 'cart', kitchen_manage: 'chef', inventory_manage: 'box', bom_manage: 'clipboard',
   delivery_manage: 'truck', suppliers_manage: 'factory', iso_manage: 'shield', complaints_manage: 'megaphone',
   programs_manage: 'baby', chat_use: 'chat', push_send: 'bell', reports_view: 'chart',
-  audit_view: 'history', users_manage: 'users', cahier_view: 'book', shopify_view: 'cart'
+  audit_view: 'history', users_manage: 'users', cahier_view: 'book', shopify_view: 'cart', doctors_manage: 'steth'
 };
 var UV = { tab: 'team', role: 'all', q: '' };
 function roleMeta(r) { return ROLE_META[r] || { e: 'users', l: r, d: '', c: '#555', bg: '#eee' }; }
@@ -5391,6 +5393,7 @@ function closeDlg() { document.getElementById('dlg').close(); }
     cherry: '<path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/><path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/><path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"/><path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"/>'
   };
   add.book = '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/>';
+  add.steth = '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>';
   for (var k in add) ICONS[k] = add[k];
 })();
 var EMOJI_ICON = {
@@ -5399,7 +5402,7 @@ var EMOJI_ICON = {
   '👥': 'users', '⚙': 'settings', '👑': 'crown', '🥕': 'sprout', '🎭': 'eye', '🔪': 'utensils', '🔥': 'flame',
   '🥣': 'bowl', '⚖': 'scale', '❄': 'snow', '✅': 'checkc', '⏰': 'alarm', '⚠': 'alert', '⚽': 'forward',
   '📘': 'book', '⏱': 'timer', '👷': 'hardhat', '💡': 'bulb', '⏳': 'hourglass', '👤': 'user', '⚡': 'zap', '📋': 'clipboard',
-  '🔒': 'lock', '🔐': 'lock', '📍': 'pin', '🛵': 'bike', '🚫': 'ban', '❓': 'help', '👍': 'thumb', '🧪': 'flask',
+  '🔒': 'lock', '🔐': 'lock', '📍': 'pin', '🛵': 'bike', '🚫': 'ban', '❓': 'help', '👍': 'thumb', '🧪': 'flask', '🩺': 'steth',
   '🚨': 'siren', '💵': 'cash', '❤': 'heart', '🎉': 'sparkles', '💰': 'wallet', '🔎': 'search', '🔍': 'search',
   '☑': 'checksq', '🏁': 'flag', '📐': 'ruler', '🔮': 'target', '🌡': 'thermo', '✍': 'pen', '💼': 'briefcase',
   '✏': 'pencil', '🗑': 'trash', '🚪': 'logout', '🗺': 'map', '📈': 'chart', '📇': 'idcard', '📲': 'phone',
@@ -5600,6 +5603,7 @@ function syncActAs() {
 })();
 </script>
 <script src="js/shopify.js"></script>
+<script src="js/doctors-admin.js"></script>
 <script src="js/dash-ui.js"></script>
 <script src="js/ask-ops.js"></script>
 <script src="js/inv-scan.js"></script>
