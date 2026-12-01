@@ -399,3 +399,88 @@ nav.links a.nav-portal:hover { background:var(--gold); color:var(--brand); }
 .pc-rem { background: #fff8e6; border: 1px solid #f3dca6; border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: .88rem; }
 .pc-rem .i { color: #c98f1c; }
 
+
+/* ── Store look (tinytummylb.com): navy + fresh green, Poppins, Shark Tank teal ── */
+:root {
+  --brand: #123c56;            /* store navy */
+  --ink: #123c56;
+  --carrot: #123c56;
+  --carrot-dark: #0c2b3f;
+  --leaf: #90b94e;             /* store green */
+  --leaf-dark: #6f9534;
+  --teal: #37abc8;             /* Shark Tank */
+  --mist: #d9e3e9;             /* store light blue-grey */
+  --mint: #eef5e3;
+  --peach: #fff1e6;
+  --pink: #ff6174;
+  --cream: #fff9ee;
+}
+body { font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif; font-weight: 400; }
+h1, h2, h3, .logo, .foot h4 { font-family: 'Poppins', 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: -.01em; }
+
+.bar { background: linear-gradient(90deg, #123c56, #1d5a7d 55%, #6f9534); }
+
+/* hero: the store's navy → green band */
+.hero { background: linear-gradient(118deg, #123c56 0%, #17476a 48%, #4e8a4f 82%, #90b94e 100%); color: #fff; }
+.hero h1, .hero h1 em { color: #fff; }
+.hero h1 em { color: #c9e59a; }
+.hero p.lead { color: #e4eef3; }
+.hero-kicker { display: inline-block; font-weight: 600; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; color: #c9e59a; margin-bottom: 10px; }
+.hero .badge { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.28); }
+.hero .badge .i { color: #c9e59a; }
+.hero .btn-primary { background: var(--leaf); color: #fff; }
+.hero .btn-outline { color: #fff; border-color: rgba(255,255,255,.75); }
+.hero .btn-gold { background: #fff; color: var(--brand); }
+.hero-photo { box-shadow: 0 18px 40px rgba(0,0,0,.25); border: 4px solid rgba(255,255,255,.85); }
+a.badge-shark { background: var(--teal) !important; border-color: var(--teal) !important; color: #fff !important; text-decoration: none; }
+a.badge-shark:hover { filter: brightness(1.08); }
+
+/* buttons: rounded like the store */
+.btn { border-radius: 22px; font-weight: 600; }
+.btn-primary { background: var(--brand); }
+.btn-green { background: var(--leaf); color: #fff; }
+.btn-teal { background: var(--teal); color: #fff; }
+
+/* Shark Tank band */
+.shark { background: linear-gradient(100deg, #1f8fae, var(--teal) 60%, #5cc3dc); color: #fff; padding: 34px 0; }
+.shark-inner { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; }
+.shark-kicker { font-size: .85rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+.shark h2 { font-size: clamp(1.4rem, 3vw, 2rem); margin: 4px 0 8px; color: #fff; }
+.shark p { color: #eaf8fc; margin-bottom: 16px; }
+.shark .btn { background: #fff; color: #1f8fae; }
+.shark-video { position: relative; display: block; border-radius: 18px; overflow: hidden; box-shadow: 0 14px 32px rgba(0,0,0,.22); aspect-ratio: 16 / 9; background: #0f6f88; }
+.shark-video img { width: 100%; height: 100%; object-fit: cover; }
+.shark-video .play { position: absolute; inset: 0; display: grid; place-items: center; }
+.shark-video .play span { width: 74px; height: 74px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.shark-video .play span::after { content: ''; border-left: 22px solid #1f8fae; border-top: 14px solid transparent; border-bottom: 14px solid transparent; margin-left: 6px; }
+@media (max-width: 760px) { .shark-inner { grid-template-columns: 1fr; } }
+
+/* colour on the sections */
+section.block.alt { background: var(--mist); }
+section.block.mint { background: var(--mint); }
+.section-head h2 { color: var(--brand); }
+.section-head h2::after { content: ''; display: block; width: 56px; height: 4px; border-radius: 4px; margin: 10px auto 0; background: linear-gradient(90deg, var(--leaf), var(--teal)); }
+
+/* category tiles: one colour each */
+.cat-tile .label { background: linear-gradient(0deg, rgba(18,60,86,.92), rgba(18,60,86,0)); }
+.grid .cat-tile:nth-child(1) .label { background: linear-gradient(0deg, rgba(111,149,52,.95), rgba(111,149,52,0)); }
+.grid .cat-tile:nth-child(2) .label { background: linear-gradient(0deg, rgba(31,143,174,.95), rgba(31,143,174,0)); }
+.grid .cat-tile:nth-child(3) .label { background: linear-gradient(0deg, rgba(214,72,98,.95), rgba(214,72,98,0)); }
+.cat-tile .label .i { color: #fff; }
+
+/* steps: coloured numbers */
+.step .num { background: var(--leaf); color: #fff; }
+.grid .step:nth-child(2) .num { background: var(--teal); }
+.grid .step:nth-child(3) .num { background: var(--pink); }
+
+/* product cards */
+.card { border-top: 4px solid var(--leaf); }
+.card .tag { background: var(--mint); color: var(--leaf-dark); }
+.price { color: var(--leaf-dark); font-weight: 700; }
+
+/* family portal promo + footer */
+.portal-promo { background: linear-gradient(125deg, #123c56 0%, #1d5a7d 55%, #2f6f5a 100%); }
+.promo-kicker { background: var(--pink); color: #fff; }
+footer.site { background: linear-gradient(160deg, #123c56 0%, #0f3248 70%, #2f5a3a 100%); }
+.foot a:hover, .foot a .i { color: #c9e59a; }
+.nav .links a.active, .nav-portal { border-color: var(--leaf) !important; }
