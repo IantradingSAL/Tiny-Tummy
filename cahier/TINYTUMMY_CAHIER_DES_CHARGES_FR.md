@@ -1,13 +1,13 @@
 ---
 title: "Tiny Tummy — Cahier des charges"
-version: "V1.2"
-date: "18/11/2026"
+version: "V1.3"
+date: "01/12/2026"
 lang: fr
 ---
 
 # Tiny Tummy — Cahier des charges / Protocole du système
 
-**Version V1.2 — 18/11/2026** · remplace la V1.1 du 18/11/2026
+**Version V1.3 — 01/12/2026** · remplace la V1.2 du 18/11/2026
 
 Ce document décrit, en termes simples, **comment la plateforme Tiny Tummy
 fonctionne de bout en bout** : le site public, l'Espace famille et le tableau
@@ -21,7 +21,8 @@ chaque page), qui explique chaque page au fil de l'utilisation.
 |---|---|---|
 | V1.0 | version de référence (lancement de la plateforme) | 28/08/2026 |
 | V1.1 | 01/11/2026 – 18/11/2026 | 18/11/2026 |
-| V1.2 | 18/11/2026 — outils de travail du tableau de bord, traçabilité complète, scan des factures, fiche fournisseur, rôles et accès aux pages, RGPD pour les noms des enfants | 18/11/2026 |
+| V1.2 | 18/11/2026 – 30/11/2026 — outils de travail du tableau de bord, traçabilité complète, scan des factures, fiche fournisseur, rôles et accès aux pages, RGPD pour les noms des enfants | 18/11/2026 |
+| V1.3 | 01/12/2026 — boutique en ligne connectée : commandes, clients et produits Shopify dans le tableau de bord | 01/12/2026 |
 
 Aucune modification n'a été enregistrée en septembre et octobre 2026.
 **Numérotation retenue.** Une version par mois comportant des modifications
@@ -38,6 +39,18 @@ reprises.
 ---
 
 # Partie A — Ce qui a changé depuis la V1.0 (28/08/2026)
+
+**Nouveau en V1.3 — boutique en ligne (Shopify)**
+
+- **La boutique en ligne est reliée au tableau de bord** : les commandes,
+  clients et produits de la boutique Shopify (tinytummylb.com) sont
+  synchronisés toutes les 30 minutes dans une nouvelle page, *Ventes →
+  Boutique Shopify*, avec vues Liste, filtres, totaux et CSV (01/12/2026, #16).
+- **Accès protégé** : la page demande la permission *Boutique Shopify* et un
+  code d'accès du personnel ; les données sont en lecture seule et restent
+  sur le serveur (01/12/2026, #16).
+- **Ask me** répond aux questions Shopify : commandes du jour, à expédier,
+  clients, produits en rupture, une commande par son numéro (01/12/2026, #16).
 
 **Nouveau en V1.2 — travailler dans le tableau de bord**
 
@@ -132,7 +145,7 @@ reprises.
 
 ---
 
-# Partie B — Le système aujourd'hui (V1.2)
+# Partie B — Le système aujourd'hui (V1.3)
 
 ## 1. Ce qu'est le système
 
@@ -141,6 +154,9 @@ connexion et stockage des fichiers chez Supabase (Postgres + Auth + Storage) :
 
 - **Site public** — Accueil, Menu, Pourquoi nous, Comment ça marche, Contact.
   Les commandes passent par WhatsApp.
+- **Boutique en ligne** — la boutique Shopify (tinytummylb.com), où les
+  clients commandent et paient en ligne ; ses commandes, clients et
+  produits sont lus par le tableau de bord (section 12).
 - **Espace famille** — l'espace des parents : le dossier alimentaire et de
   croissance de chaque enfant, partagé avec son médecin.
 - **Tableau de bord des opérations** — l'outil du personnel pour toute
@@ -196,6 +212,7 @@ Le menu est regroupé par métier :
 |---|---|---|
 | — | Vue d'ensemble | La journée sur toute l'activité, conseils, dossiers en attente pour moi |
 | Ventes | Commandes | Circuit des commandes : étapes, vue Tableau et vue Liste (recherche, période, livreur, tri ; client, enfant et STOP allergie, articles, étape, avancement cuisine, lot, livreur et heure d'arrivée, valeur, coût, marge ; totaux ; CSV ; lien vers le stock utilisé par la commande) |
+| Ventes | Boutique Shopify | La boutique en ligne, synchronisée depuis Shopify toutes les 30 minutes : Commandes (numéro et date, client et téléphone, articles, adresse de livraison, paiement, expédition, total ; filtres : période, *à expédier*, paiement, ville, annulées), Clients (téléphone, e-mail, ville, client depuis, commandes, montant dépensé ; filtres : nombre de commandes, ville, contact, inscription) et Produits (type, variantes, statut, prix, stock ; filtres : statut, type, niveau de stock) ; tuiles : commandes des 7 derniers jours, chiffre d'affaires des 30 derniers jours, commandes à expédier, clients, produits actifs en rupture ; *Synchroniser* ; chaque numéro ouvre la fiche dans Shopify |
 | Ventes | Programmes par âge | Programmes selon l'âge de l'enfant |
 | Production | Cuisine | Vue Tableau (comme le tableau des Commandes, un rail de bons : une colonne par poste dans l'ordre du process — Préparation, Cuisson, Assemblage, Portionnement, Refroidissement, Emballage, CQ — avec les minutes en attente ; chaque commande est un bon dans la colonne de son étape en cours, numéroté par ordre d'arrivée pour être passé un par un ; le bon montre la tâche en cours avec sa personne, son minuteur, Démarrer / Terminé / Reporter, puis les étapes à venir avec personne et minutes, l'avancement et le bouton d'étape suivante), vue Bons (le rail du restaurant : les mêmes bons côte à côte de gauche à droite par ordre d'arrivée, un par commande, chacun sous son poste en cours ; glisser un bon sur un autre, ou les flèches, change l'ordre de passage — gardé pour tous, renuméroté sur Tableau et Bons, tracé sur la commande et dans le Journal d'activité), vue Détail (un panneau complet par commande : chronologie, horloges, relevés CCP) et vue Liste (une ligne par étape de chaque commande en production : commande et articles, STOP allergie, étape et CCP, poste, personne, minutes prévues, statut et minuteur ; filtres à faire / en cours / en retard / faites, personne ou *mes étapes*, poste ; Démarrer, Terminé et Annuler sur la ligne ; totaux : étapes, en cours, en retard, minutes restantes) |
 | Production | Recettes · BOM | Ingrédients, étapes, coût complet |
@@ -222,7 +239,11 @@ directement à la réponse, dans les modules autorisés par son rôle :
   **produit** : les commandes ouvertes qui le contiennent et sa recette ; un
   **ingrédient** : stock et lots (prochain à sortir en premier) ;
 - un **numéro de commande ou de dossier** (TT-2026-041, 041, CF-2026-002)
-  l'ouvre.
+  l'ouvre ;
+- **Shopify** (*shopify*, *commandes en ligne*, un numéro de commande
+  Shopify comme #1042) : commandes du jour, à expédier, clients par montant
+  dépensé, produits en rupture, ou cette commande avec ses articles, son
+  adresse et son paiement.
 
 Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 
@@ -503,6 +524,11 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
   montre tous les postes.
 - Un super administrateur peut travailler *en tant que* autre utilisateur ;
   les deux identités sont tracées.
+- **Boutique Shopify** : permission *Boutique Shopify (commandes en ligne,
+  clients, produits)* — responsable par défaut — plus le **code d'accès du
+  personnel**, saisi une fois par navigateur et remis par un super
+  administrateur (il peut être changé sur le serveur à tout moment, ce qui
+  bloque chaque navigateur jusqu'à la saisie du nouveau code).
 - **Rôles** : les rôles d'origine plus les rôles créés dans Équipe & accès
   (onglet *Roles* : nom, description, couleur, permissions copiées d'un
   rôle existant) ; un rôle qui a des personnes ne peut pas être supprimé.
@@ -554,6 +580,35 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
   allergène ; les messages d'anniversaire, d'étape et de vaccin partent vers
   la famille une seule fois chacun.
 
+## 12. Boutique en ligne — connexion Shopify
+
+- **Ce qui est relié** : la boutique Shopify (tinytummylb.com) au moyen
+  d'une application privée, *Tiny Tummy Dashboard*, installée sur la
+  boutique avec un accès en lecture seule aux produits, commandes, clients et
+  stock. Rien n'est écrit dans Shopify : les commandes se modifient dans
+  Shopify, et la modification apparaît à la synchronisation suivante.
+- **Synchronisation** : toutes les 30 minutes, le serveur (fonction
+  Supabase `tt-shopify`, planifiée dans la base) lit tous les produits,
+  clients et commandes et les enregistre dans `tt_shopify_products`,
+  `tt_shopify_customers` et `tt_shopify_orders` ; chaque passage est noté
+  dans `tt_shopify_sync_log`. *Synchroniser* sur la page le lance
+  aussitôt. Shopify donne à cette connexion les commandes des 60 derniers
+  jours ; les commandes déjà synchronisées sont conservées au-delà.
+- **Sécurité** : la clé Shopify n'est conservée que sur le serveur
+  (`shopify_connection`), expire chaque heure et se renouvelle
+  automatiquement ; Shopify n'accepte les appels que depuis le réseau du
+  serveur (liste d'adresses IP autorisées de l'application). Chaque table
+  Shopify est fermée au public et aux utilisateurs connectés ; le tableau de
+  bord ne reçoit les données qu'avec le code d'accès du personnel, les
+  garde en mémoire (jamais enregistrées dans le navigateur), et seulement
+  pour les personnes ayant la permission *Boutique Shopify*.
+- **Reconnexion** : si Shopify le demande un jour (clé retirée, nouvel
+  accès), une personne ayant accès à l'administration de la boutique ouvre
+  une fois le lien d'approbation de l'application ; le serveur enregistre
+  seul la nouvelle clé. Base : `supabase/schema6_shopify.sql` ; code
+  serveur : `supabase/functions/tt-shopify` et
+  `supabase/functions/shopify-oauth`.
+
 ---
 
 # Partie C — Ce document : versions, téléchargement et retour arrière
@@ -581,7 +636,13 @@ Chaque commande, client, recette ou ingrédient de la réponse est un lien.
 
 # Annexe — Historique des versions
 
-### V1.2 — 18/11/2026 (mise en service le 18/11/2026)
+### V1.3 — 01/12/2026 (mise en service le 01/12/2026)
+
+- Boutique en ligne connectée : commandes, clients et produits Shopify synchronisés toutes les 30 minutes dans la nouvelle page Ventes → Boutique Shopify, avec vues Liste (recherche, filtres, colonnes triables, totaux, CSV, vues enregistrées), tuiles et Synchroniser (01/12/2026, #16).
+- Nouvelle permission *Boutique Shopify* (responsable par défaut) et code d'accès du personnel ; clé Shopify conservée sur le serveur, à expiration et renouvelée automatiquement, appels autorisés uniquement depuis le réseau du serveur (01/12/2026, #16).
+- Ask me : réponses Shopify — commandes du jour, à expédier, clients par montant dépensé, produits en rupture, une commande par son numéro (01/12/2026, #16).
+
+### V1.2 — du 18/11/2026 au 30/11/2026 (mise en service le 18/11/2026)
 
 - Affichage téléphone et tablette : barre en haut, menu en tiroir, barre du bas des pages favorites, pages compactes et fenêtres plein écran (19/11/2026).
 - Journal d'activité : chaque clic, chaque champ modifié et chaque page ouverte sont enregistrés avec la personne, la date et l'heure, à côté des actions ; filtres par personne, page, type et période ; 5 000 dernières entrées conservées (18/11/2026).

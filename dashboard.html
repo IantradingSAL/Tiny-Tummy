@@ -690,6 +690,7 @@ table.pm tfoot td { font-size:.74rem; font-weight:700; color:var(--soft); border
     <div class="grp">Sales</div>
     <a data-m="orders"><span>🛒</span><em>Orders</em></a>
     <a data-m="programs"><span>👶</span><em>Age Programs</em></a>
+    <a data-m="shopify"><span>🛍️</span><em>Shopify Store</em></a>
     <div class="grp">Production</div>
     <a data-m="kitchen"><span>👨‍🍳</span><em>Kitchen</em></a>
     <a data-m="bom"><span>🍽️</span><em>Recipes · BOM</em></a>
@@ -842,12 +843,13 @@ var PERM_KEYS = [
   ['reports_view', 'Margins & reports'],
   ['audit_view', 'Activity log (who did what, when)'],
   ['users_manage', 'Users & permissions'],
-  ['cahier_view', 'Cahier des charges (specification)']
+  ['cahier_view', 'Cahier des charges (specification)'],
+  ['shopify_view', 'Shopify store (online orders, customers, products)']
 ];
 var ROLES = ['super_admin', 'manager', 'kitchen', 'delivery', 'support'];
 SEED.role_perms = (function () {
   var def = {
-    manager: ['orders_manage','kitchen_manage','inventory_manage','bom_manage','delivery_manage','suppliers_manage','iso_manage','complaints_manage','programs_manage','chat_use','push_send','reports_view','audit_view','cahier_view'],
+    manager: ['orders_manage','kitchen_manage','inventory_manage','bom_manage','delivery_manage','suppliers_manage','iso_manage','complaints_manage','programs_manage','chat_use','push_send','reports_view','audit_view','cahier_view','shopify_view'],
     kitchen: ['kitchen_manage','inventory_manage','chat_use'],
     delivery: ['delivery_manage','chat_use'],
     support: ['orders_manage','complaints_manage','chat_use']
@@ -1273,7 +1275,7 @@ function roleDefault(role, key) {
   return d ? d.allowed : false;
 }
 var MODULE_PERMS = {
-  overview: 'reports_view', orders: 'orders_manage', programs: 'programs_manage',
+  overview: 'reports_view', orders: 'orders_manage', programs: 'programs_manage', shopify: 'shopify_view',
   kitchen: 'kitchen_manage', bom: 'bom_manage', inventory: 'inventory_manage',
   requisitions: 'inventory_manage', delivery: 'delivery_manage', suppliers: 'suppliers_manage', iso: 'iso_manage',
   complaints: 'complaints_manage', chat: 'chat_use', notify: 'push_send',
@@ -1364,7 +1366,7 @@ function goCases(f) { caseFilter = f; caseCat = 'all'; nav('complaints'); }
 function goSup(f) { supFilter = f; nav('suppliers'); }
 
 /* ── router ── */
-var VIEWS = ['overview','orders','programs','kitchen','bom','inventory','requisitions','delivery','suppliers','iso','complaints','chat','notify','audit','users','cahier','settings'];
+var VIEWS = ['overview','orders','programs','shopify','kitchen','bom','inventory','requisitions','delivery','suppliers','iso','complaints','chat','notify','audit','users','cahier','settings'];
 var current = 'overview';
 function nav(m) {
   REQ_FOCUS = null; // the Requisitions "focus on one order" view only lasts until the next page change
@@ -5014,7 +5016,7 @@ var PERM_ICON = {
   orders_manage: 'cart', kitchen_manage: 'chef', inventory_manage: 'box', bom_manage: 'clipboard',
   delivery_manage: 'truck', suppliers_manage: 'factory', iso_manage: 'shield', complaints_manage: 'megaphone',
   programs_manage: 'baby', chat_use: 'chat', push_send: 'bell', reports_view: 'chart',
-  audit_view: 'history', users_manage: 'users', cahier_view: 'book'
+  audit_view: 'history', users_manage: 'users', cahier_view: 'book', shopify_view: 'cart'
 };
 var UV = { tab: 'team', role: 'all', q: '' };
 function roleMeta(r) { return ROLE_META[r] || { e: 'users', l: r, d: '', c: '#555', bg: '#eee' }; }
@@ -5356,7 +5358,7 @@ function closeDlg() { document.getElementById('dlg').close(); }
   for (var k in add) ICONS[k] = add[k];
 })();
 var EMOJI_ICON = {
-  '📊': 'bars', '🛒': 'cart', '👶': 'baby', '👨‍🍳': 'chef', '🍽': 'utensils', '📦': 'box', '🧾': 'receipt',
+  '📊': 'bars', '🛒': 'cart', '🛍': 'cart', '👶': 'baby', '👨‍🍳': 'chef', '🍽': 'utensils', '📦': 'box', '🧾': 'receipt',
   '🚚': 'truck', '🏭': 'factory', '🛡': 'shield', '📣': 'megaphone', '💬': 'chat', '🔔': 'bell', '📜': 'history',
   '👥': 'users', '⚙': 'settings', '👑': 'crown', '🥕': 'sprout', '🎭': 'eye', '🔪': 'utensils', '🔥': 'flame',
   '🥣': 'bowl', '⚖': 'scale', '❄': 'snow', '✅': 'checkc', '⏰': 'alarm', '⚠': 'alert', '⚽': 'forward',
@@ -5561,6 +5563,7 @@ function syncActAs() {
   setTimeout(caseWelcome, 400); // "records waiting for you" popup, once per session
 })();
 </script>
+<script src="js/shopify.js"></script>
 <script src="js/dash-ui.js"></script>
 <script src="js/ask-ops.js"></script>
 <script src="js/inv-scan.js"></script>

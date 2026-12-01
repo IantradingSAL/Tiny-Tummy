@@ -469,7 +469,7 @@
   /* ── 5. Menu ── */
   var NAV = [
     { g: '', items: ['overview'] },
-    { g: 'Sales', items: ['orders', 'programs'] },
+    { g: 'Sales', items: ['orders', 'shopify', 'programs'] },
     { g: 'Kitchen & stock', items: ['kitchen', 'bom', 'inventory', 'requisitions'] },
     { g: 'Delivery', items: ['delivery'] },
     { g: 'Money', items: ['suppliers'] },
@@ -512,7 +512,7 @@
     var q = navQ.trim().toLowerCase(), fav = favs().filter(allowed), html = '';
     var KW = { delivery: 'delivery dispatch drivers agents', bom: 'recipes bom costs', inventory: 'inventory stock lots ledger', suppliers: 'suppliers payables invoices',
       users: 'team access users roles permissions', audit: 'activity log clicks history', notify: 'notifications push', cahier: 'cahier des charges specification',
-      programs: 'age programs subscriptions', iso: 'iso 22000 haccp quality', complaints: 'complaints feedback cases', kitchen: 'kitchen production steps' };
+      programs: 'age programs subscriptions', shopify: 'shopify online store web orders customers products', iso: 'iso 22000 haccp quality', complaints: 'complaints feedback cases', kitchen: 'kitchen production steps' };
     var match = function (m) { return !q || (pageName(m) + ' ' + m + ' ' + (KW[m] || '') + ' ' + groupOf(m)).toLowerCase().indexOf(q) >= 0; };
     html += '<div class="nv-find"><span>' + ic('search') + '</span><input id="nv-q" placeholder="Find a page  (Ctrl K)" value="' + esc(navQ) + '" autocomplete="off"></div>';
     if (!q && fav.length) html += '<div class="nv-sec">' + star(true) + ' Favourites</div>' + fav.map(function (m) { return navLink(m, true); }).join('');
