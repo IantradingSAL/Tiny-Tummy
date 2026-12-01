@@ -557,3 +557,14 @@ footer.site { background: linear-gradient(160deg, #123c56 0%, #0f3248 70%, #2f5a
 .ks-row img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
 .ks-row a:hover img { transform: scale(1.05); }
 @media (max-width: 640px) { .ks-row { grid-auto-columns: 62%; } }
+
+/* ── Why Us ── */
+.why-hero { background: linear-gradient(120deg, #fff9ee 0%, #eef5e3 60%, #e3f1f6 100%); padding: 46px 0; border-bottom: 1px solid #e8e2cf; }
+.why-hero-inner { display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; }
+.why-hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; color: var(--brand); margin-bottom: 12px; }
+.why-hero p { color: #4c6676; max-width: 52ch; margin-bottom: 20px; }
+.why-hero .btn { margin: 0 6px 8px 0; }
+.why-hero-pic img { width: 100%; max-height: 460px; object-fit: cover; border-radius: 24px; border: 5px solid #fff; box-shadow: 0 16px 34px rgba(18,60,86,.18); transform: rotate(1.5deg); background: #f3efe4; }
+.why-pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 34px; }
+.why-pics img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; box-shadow: 0 6px 18px rgba(18,60,86,.1); background: #f3efe4; }
+@media (max-width: 760px) { .why-hero-inner { grid-template-columns: 1fr; } .why-hero-pic img { max-height: 300px; transform: none; } .why-pics { grid-template-columns: 1fr 1fr; } }
