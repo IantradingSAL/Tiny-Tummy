@@ -64,6 +64,10 @@ reprises.
   contactent par WhatsApp ou téléphone et partagent le dossier d'un enfant ;
   les médecins ont leur propre espace avec leurs patients et ajoutent notes,
   croissance, vaccins et allergies (01/12/2026, #24).
+- **Un dossier enfant professionnel** : courbes de croissance OMS avec
+  percentiles, allergies et pathologies structurées depuis des listes de choix,
+  visites avec notes et fichiers calendrier, vaccins, étapes du développement
+  et un tableau de bord médecin (02/12/2026, #30).
 - **Analytique** : tableau de bord des ventes, valeur vie client (LTV) et
   coût d'acquisition (CAC), coûts par produit et compte de résultat mensuel,
   TVA, factures fiscales numérotées avec un formulaire client pour les
@@ -268,7 +272,68 @@ checklist ISO, programmes, livreurs) est présente.
   (sécurité au niveau des lignes) : un parent ne voit jamais une autre
   famille, un médecin ne voit que les enfants partagés avec lui et seulement
   tant qu'il est validé, et ne peut pas changer le nom ni la date de
-  naissance d'un enfant. Base : `supabase/schema7_care.sql`.
+  naissance d'un enfant. Base : `supabase/schema7_care.sql` et
+  `supabase/schema9_care_clinical.sql`.
+
+### 3 ter. Le dossier de l'enfant (Espace famille et espace médecin)
+
+Les deux pages reprennent l'aspect de la démo de l'Espace famille : barre bleu
+marine, une carte de présentation par enfant (rose pour une fille, bleu pour
+un garçon), onglets en pastilles et cartes de chiffres.
+
+- **Espace famille** : choix de l'enfant en haut ; carte avec l'âge (en mois
+  et jours, et l'âge corrigé pour un prématuré), les données de naissance, les
+  allergies actives, *Partager avec le médecin* et *Commander sur WhatsApp*
+  (avec les allergies de l'enfant). Bandeaux pour la prochaine visite
+  (*Ajouter au calendrier*) et les vaccins dus ou en retard. Onglets :
+  *Vue d'ensemble* (dernier poids et dernière taille avec percentile,
+  prochaine visite, vaccins dus, étape alimentaire, courbe de poids, dernières
+  notes du médecin), *Croissance*, *Santé* (allergies, intolérances,
+  pathologies, traitements, vaccins), *Visites et notes*, *Étapes du
+  développement*, *Médecins* (contact, arrêt du partage), *Profil*.
+- **Espace médecin — tableau de bord** : visites du jour et des 7 prochains
+  jours (avec *Commencer*, *Dossier* et un rappel WhatsApp au parent),
+  patients avec vaccins en retard, et la liste des patients (recherche par
+  enfant, parent, téléphone ou allergie ; filtres par tranche d'âge,
+  allergies, vaccins en retard, sans visite prévue ; tri par nom, âge,
+  dernière et prochaine visite).
+- **Espace médecin — dossier** : carte avec alerte d'allergie sévère, boutons
+  de contact du parent, *Planifier une visite*, *Enregistrer une visite*,
+  *Imprimer le résumé* ; onglets *Résumé*, *Croissance*, *Allergies et
+  pathologies*, *Visites*, *Vaccins*, *Étapes*, *Notes*, *Profil* (données de
+  naissance : semaines de grossesse, poids, taille, groupe sanguin).
+- **Croissance** : normes de croissance de l'OMS de 0 à 5 ans (poids, taille,
+  périmètre crânien et IMC pour l'âge, selon le sexe), courbes de percentiles
+  P3, P15, P50, P85, P97, points de l'enfant avec percentile et z-score au
+  survol, tableau de toutes les mesures avec percentiles, vitesse (g/jour,
+  cm/mois, variation du z) et signalement au-delà de ±2 et ±3 z. En dessous de
+  37 semaines à la naissance, l'âge est corrigé jusqu'à 24 mois. Données de
+  référence : `js/who-lms.js`.
+- **Listes de choix** : allergènes, intolérances, pathologies, traitements,
+  réactions, types de visite et diagnostics viennent de listes déroulantes ;
+  *Autre* permet de saisir un nouvel élément, que le médecin peut garder dans
+  sa propre liste (*Mes listes*), affichée en premier la fois suivante.
+  Chaque entrée a une sévérité, une réaction, des détails ou une posologie,
+  une date de début, et peut être marquée résolue.
+- **Visites** : le médecin planifie une visite (date, heure, durée, type,
+  motif) et l'enregistre (constantes : poids, taille, périmètre crânien,
+  température, fréquences cardiaque et respiratoire, saturation ; plainte,
+  examen, diagnostic, conduite à tenir) ; les mesures vont dans la courbe de
+  croissance. La famille voit la visite et la conduite à tenir, et télécharge
+  un fichier calendrier avec rappel.
+- **Vaccins** : dates prévues et faites avec statut (fait, bientôt dû, en
+  retard, prévu) ; un calendrier suggéré que le médecin coche et date à partir
+  de la date de naissance (adapté à son protocole ; rien n'est ajouté sans son
+  choix).
+- **Étapes du développement** : environ 35 étapes de 2 mois à 5 ans
+  (check-lists CDC 2022), cochées par le parent ou le médecin avec la date ;
+  celles non cochées deux mois après l'âge habituel sont signalées.
+- **Allergies et cuisine** : les allergies et intolérances actives forment la
+  liste d'allergies de l'enfant utilisée pour chaque repas (règle serveur) ;
+  chaque changement est conservé avec son auteur et sa date.
+- **Résumé imprimable** : une page (données, allergies, pathologies,
+  traitements, croissance avec percentiles, vaccins, visites, notes) à
+  imprimer ou enregistrer en PDF.
 
 ## 4. Tableau de bord des opérations — modules
 
@@ -801,6 +866,7 @@ le serveur, donc chaque ordinateur voit les mêmes.
 - Tableau de bord : page Analytique (Finances) — vue d'ensemble avec graphiques, LTV & CAC avec dépenses marketing mensuelles, coûts à partir des recettes liées et compte de résultat mensuel avec charges d'exploitation, TVA par mois avec TVA sur achats, factures fiscales (numéros séquentiels, annulation, impression / PDF), demandes de facture des clients, rapport complet et exports CSV, réglages société, TVA et hypothèses de coût ; Ask me répond aux questions LTV, CAC, marge, TVA et facture (01/12/2026, #25).
 - Site : page de demande de facture fiscale (invoice.html), liée en pied de chaque page (01/12/2026, #25).
 - Tableau de bord : un lien qui ouvre directement une page (#shopify, #doctors, #analytics) ouvre bien cette page (01/12/2026, #25).
+- Espace famille et espace médecin refaits dans le design de la démo de l'Espace famille, avec un vrai dossier clinique : courbes de croissance OMS (poids, taille, périmètre crânien, IMC) avec percentiles, z-scores et âge corrigé pour les prématurés, allergies / intolérances / pathologies / traitements structurés depuis des listes de choix (éléments propres au médecin conservés), visites planifiées et enregistrées avec constantes et notes SOAP et fichiers calendrier, calendrier vaccinal suggéré, étapes du développement, données de naissance, résumé imprimable ; tableau de bord médecin avec visites du jour, des 7 prochains jours, vaccins en retard et liste de patients avec recherche (02/12/2026, #30).
 - Espace famille : nom, mobile et zone vides remplis automatiquement depuis Google et depuis la fiche client Shopify du parent (email confirmé uniquement) (02/12/2026, #29).
 - Site : pages Politique de confidentialité (privacy.html) et Conditions d'utilisation (terms.html), liées en pied de chaque page et sur les écrans de création de compte ; nécessaires pour la connexion Google (02/12/2026, #28).
 - Espace famille et page médecins : connexion ou création du compte avec Google (Continuer avec Google / S'inscrire avec Google) ; un nouveau parent est invité à ajouter un numéro de mobile ; messages clairs si la connexion Google est annulée ou pas encore activée (02/12/2026, #27).
