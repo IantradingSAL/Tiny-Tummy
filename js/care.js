@@ -100,6 +100,7 @@
       (tab !== 'reset' ? '<label>Password<input id="a-pass" type="password" required minlength="6" autocomplete="' + (tab === 'up' ? 'new-password' : 'current-password') + '">' + (tab === 'up' ? '<span class="hint">At least 6 characters.</span>' : '') + '</label>' : '') +
       '<button class="care-btn' + (dr ? ' t' : ' g') + '" type="submit">' + (tab === 'up' ? 'Create my account' : tab === 'reset' ? 'Send the link' : 'Sign in') + '</button>' +
       '</form>' +
+      (tab === 'up' ? '<p class="care-muted" style="font-size:.8rem;margin-top:10px">By creating an account you agree to our <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>' : '') +
       (tab === 'in' ? '<p style="margin-top:12px"><button class="care-back" onclick="ttCareAuth(\'reset\')">Forgot your password?</button></p>' : tab === 'reset' ? '<p style="margin-top:12px"><button class="care-back" onclick="ttCareAuth(\'in\')">← Back to sign in</button></p>' : '') +
       '</div><p class="care-muted" style="text-align:center;margin-top:14px">' + (dr ? 'A parent? <a href="family.html">Go to the family portal</a>' : 'A doctor? <a href="doctor.html">Join the doctor directory</a>') + '</p></div>';
     APP.innerHTML = h;
