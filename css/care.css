@@ -92,3 +92,10 @@
 .care-or::before, .care-or::after { content: ''; flex: 1; height: 1px; background: #e3e7ea; }
 .care-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 16px; background: #f4faee; border-color: #d6e8c3; }
 .care-nudge .care-muted { flex: 1; min-width: 200px; }
+
+/* Privacy policy and terms pages */
+.legal h1 { color: var(--brand); font-size: clamp(1.5rem, 3vw, 2rem); margin: 6px 0 4px; }
+.legal h2 { color: var(--brand); font-size: 1.1rem; margin: 22px 0 6px; }
+.legal p, .legal li { line-height: 1.6; }
+.legal ul { padding-left: 20px; display: grid; gap: 4px; }
+.legal a { color: #1f8fae; font-weight: 600; }

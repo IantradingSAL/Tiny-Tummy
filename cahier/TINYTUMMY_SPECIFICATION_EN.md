@@ -718,6 +718,7 @@ they are saved on the server, so every computer sees the same ones.
 - Dashboard: Analytics page (Money) — overview with charts, LTV & CAC with monthly marketing spend, costing from the linked recipes and monthly P&L with operating costs, VAT by month with input VAT, tax invoices (sequential numbers, void, print / PDF), customer invoice requests, full report and CSV exports, settings for company details, VAT and cost assumptions; Ask me answers LTV, CAC, margin, VAT and invoice questions (01/12/2026, #25).
 - Website: Tax invoice request page (invoice.html), linked in every footer (01/12/2026, #25).
 - Dashboard: a link that opens a page directly (#shopify, #doctors, #analytics) now opens that page (01/12/2026, #25).
+- Website: Privacy policy (privacy.html) and Terms of use (terms.html) pages, linked in every footer and on the account sign-up screens; needed for Google sign-in (02/12/2026, #28).
 - Family portal and doctor page: sign in or create the account with Google (Continue with Google / Sign up with Google); a new parent is asked to add a mobile number; clear messages when Google sign-in is cancelled or not switched on (02/12/2026, #27).
 - Website, How It Works: photo header from the online store, a photo above each of the three steps, a row of dish photos, warmer wording and an Order on WhatsApp button (02/12/2026, #26).
 - Website, Why Us: photo header with the online store's "why moms trust us" cover, a warmer introduction, Shark Tank button and a row of dish photos (01/12/2026, #23).
