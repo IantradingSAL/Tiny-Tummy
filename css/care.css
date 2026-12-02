@@ -301,3 +301,62 @@ table.t th.sort { cursor:pointer; } table.t th.sort:hover { color:var(--acc-d); 
 @media (max-width:640px){ .care-main { padding:16px 14px 60px; } .hero { grid-template-columns:1fr; gap:12px; padding:16px; } .hero .av { width:58px; height:58px; font-size:1.3rem; } .hero .acts .btn { flex:1; } .kid small { display:none; } }
 table.t.gt td { white-space:nowrap; }
 @media (max-width:640px){ .top .who .lbl { display:none; } .top .who button { padding:8px 10px; } .banner { flex-wrap:wrap; } .banner > div { min-width:180px; } .gchart .ax { font-size:15px; } .gchart .pl { font-size:14px; } }
+
+/* ── multiple choice, phrases, dictation ── */
+.chipsel { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.chipsel > button { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-weight:700; font-size:.8rem; color:var(--ink); transition:background .12s, border-color .12s; }
+.chipsel > button:hover { border-color:var(--acc); }
+.chipsel > button.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+.chipsel > button.on::before { content:'✓ '; }
+.chipadd { display:inline-flex; gap:4px; align-items:center; }
+.chipadd input { width:150px !important; padding:6px 10px !important; border-radius:999px !important; font-size:.8rem !important; }
+.phr { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+.phr button { border:1px dashed #c9d3d8; background:#f7fafb; border-radius:9px; padding:4px 9px; font-size:.74rem; font-weight:600; color:var(--soft); text-align:left; }
+.phr button:hover { border-color:var(--acc); color:var(--acc-d); background:var(--acc-soft); }
+.fld { display:grid; gap:6px; font-weight:700; font-size:.8rem; }
+.fld .fh { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.fld .fh .hint { font-weight:500; }
+.mic { display:inline-flex; align-items:center; gap:5px; border:1.5px solid var(--line); background:#fff; color:var(--acc-d); border-radius:999px; padding:4px 10px; font-weight:700; font-size:.74rem; }
+.mic:hover { border-color:var(--acc); }
+.mic.live { background:var(--bad); border-color:var(--bad); color:#fff; animation:micpulse 1.2s ease-in-out infinite; }
+.mic.live span::after { content:'… tap to stop'; }
+#cw-voice.live { background:var(--bad); animation:micpulse 1.2s ease-in-out infinite; }
+#cw-voice.live span { display:none; } #cw-voice.live::after { content:'Stop recording'; }
+@keyframes micpulse { 0%,100% { box-shadow:0 0 0 0 rgba(178,58,72,.45); } 50% { box-shadow:0 0 0 7px rgba(178,58,72,0); } }
+@media (prefers-reduced-motion:reduce){ .mic.live, #cw-voice.live { animation:none; } }
+
+/* ── consultation workspace (full screen) ── */
+.cw-wrap { position:fixed; inset:0; z-index:220; background:rgba(12,32,46,.5); display:flex; justify-content:center; padding:14px; }
+.cw { background:var(--cream); width:min(1240px,100%); border-radius:20px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.3); gap:0; }
+.cw-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:#fff; border-bottom:1px solid var(--line); padding:12px 18px; }
+.cw-top h2 { font-size:1.3rem; color:var(--ink); }
+.cw-tools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.cw-tools select { width:auto !important; padding:5px 8px !important; }
+.cw-body { display:grid; grid-template-columns:1fr 300px; gap:16px; padding:16px 18px; overflow:auto; flex:1; align-items:start; }
+.cw-main { display:grid; gap:14px; min-width:0; }
+.cw-sec { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; display:grid; gap:10px; }
+.cw-sec h3 { display:flex; align-items:center; gap:8px; font-size:1rem; color:var(--ink); }
+.cw-sec h3 .hint { margin-left:auto; font-family:'Quicksand'; font-weight:500; }
+.cw-sec .n { width:24px; height:24px; border-radius:50%; background:var(--acc); color:#fff; display:inline-grid; place-items:center; font-size:.78rem; flex-shrink:0; }
+.vitals { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+.vital { display:grid; gap:4px; font-size:.76rem; font-weight:700; color:var(--soft); background:#f9fbfc; border:1px solid #edf1f3; border-radius:12px; padding:8px 10px; }
+.vi-in { display:flex; align-items:center; gap:6px; }
+.vi-in input { font-size:1.15rem !important; font-weight:700 !important; padding:6px 8px !important; font-variant-numeric:tabular-nums; }
+.vi-in em { font-style:normal; color:var(--soft); font-size:.78rem; }
+.vz { min-height:1.1em; font-size:.78rem; }
+.cw-side { position:sticky; top:0; display:grid; gap:12px; }
+.cw-card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:grid; gap:10px; font-size:.84rem; }
+.cw-who { display:flex; gap:10px; align-items:center; } .cw-who small { display:block; color:var(--soft); }
+.cw-al { background:#fde7e7; color:#7d2230; border-radius:10px; padding:8px 10px; font-weight:700; }
+.cw-ok { background:#e6f4ef; color:var(--ok); border-radius:10px; padding:8px 10px; font-weight:700; }
+.cw-card .kv { font-size:.8rem; grid-template-columns:auto 1fr; }
+.cw-voicebar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.cw-voicebar label { font-size:.8rem; font-weight:600; color:var(--soft); display:flex; gap:6px; align-items:center; }
+.cw-voicebar select { width:auto !important; padding:5px 8px !important; }
+.vn { display:flex; gap:10px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-top:8px; background:#fff; }
+.vn > div { flex:1; min-width:0; } .vn small { display:block; color:var(--soft); white-space:pre-wrap; }
+.vn audio { height:34px; max-width:240px; }
+.vn.live { border-color:var(--bad); background:#fff7f8; }
+.vn .dot { width:12px; height:12px; border-radius:50%; background:var(--bad); animation:micpulse 1.2s infinite; flex-shrink:0; }
+@media (max-width:900px){ .cw-body { grid-template-columns:1fr; } .cw-side { position:static; order:-1; } .cw-wrap { padding:0; } .cw { border-radius:0; } }
+.chipsel > button.on, .chipsel > button.on:hover { background:var(--acc) !important; border-color:var(--acc) !important; color:#fff !important; }
