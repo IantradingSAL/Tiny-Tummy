@@ -91,6 +91,8 @@
       '<p class="care-muted" style="margin-bottom:14px">' + (tab === 'up' ? (dr ? 'Parents find you by name or near them, share their child\'s food and growth record with you, and read your notes. We check every doctor before they appear.' : 'Keep your children\'s details in one place and share them with your doctor in one tap.') : tab === 'reset' ? 'We\'ll email you a link to choose a new password.' : 'Sign in with your email and password.') + '</p>' +
       (tab !== 'reset' ? '<div class="care-tabs"><button class="' + (tab === 'in' ? 'on' : '') + '" onclick="ttCareAuth(\'in\')">Sign in</button><button class="' + (tab === 'up' ? 'on' : '') + '" onclick="ttCareAuth(\'up\')">Create account</button></div>' : '') +
       (msg ? '<p class="' + (msg.ok ? 'care-ok' : 'care-err') + '" style="margin-bottom:10px">' + esc(msg.t) + '</p>' : '') +
+      (tab !== 'reset' ? '<button type="button" class="care-btn care-google" onclick="ttCareGoogle()"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg> ' + (tab === 'up' ? 'Sign up with Google' : 'Continue with Google') + '</button>' +
+        '<div class="care-or"><span>or with your email</span></div>' : '') +
       '<form class="care-form" onsubmit="return ttCareSubmit(event,\'' + tab + '\')">' +
       (tab === 'up' ? '<label>Full name<input id="a-name" required autocomplete="name" placeholder="' + (dr ? 'Dr …' : 'Your name') + '"></label>' +
         (dr ? '' : '<div class="row"><label>Mobile (WhatsApp)<input id="a-phone" type="tel" autocomplete="tel" placeholder="+961 …"></label><label>Area<select id="a-area">' + areaOpts('') + '</select></label></div>') : '') +
@@ -103,6 +105,26 @@
     APP.innerHTML = h;
   }
   window.ttCareAuth = function (t) { authView(t); };
+  /* Google: same button to sign in or create the account. Back on this page, boot() finds the
+     session; a new family gets its profile from the Google name, a new doctor fills the profile form. */
+  window.ttCareGoogle = function () {
+    try { localStorage.setItem('tt-care-google', '1'); } catch (e) {}
+    sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('?')[0].split('#')[0], queryParams: { prompt: 'select_account' } } })
+      .then(function (r) { if (r.error) authView('in', { t: googleErr(r.error.message) }); });
+  };
+  function googleErr(m) {
+    m = String(m || '');
+    if (/provider is not enabled|unsupported provider|validation_failed/i.test(m)) return 'Google sign-in is not switched on yet. Please use your email and password for now.';
+    return 'Google sign-in did not work: ' + m;
+  }
+  /* an error sent back by Google / Supabase in the address (e.g. the user cancelled) */
+  function urlAuthError() {
+    var q = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\?/, ''));
+    var d = q.get('error_description') || q.get('error');
+    if (!d) return '';
+    history.replaceState(null, '', location.pathname);
+    return /access_denied|cancel/i.test(d) ? 'Google sign-in was cancelled.' : googleErr(d.replace(/\+/g, ' '));
+  }
   window.ttCareSubmit = function (e, tab) {
     e.preventDefault(); var btn = e.target.querySelector('button[type=submit]'); busy(btn, true);
     var email = val('a-email'), pass = (document.getElementById('a-pass') || {}).value || '';
@@ -143,7 +165,7 @@
   async function boot() {
     APP.innerHTML = '<div class="care-card"><p class="care-muted">Loading…</p></div>';
     var s = await sb.auth.getSession(); var sess = s.data && s.data.session;
-    if (!sess) return authView('in');
+    if (!sess) { var ge = urlAuthError(); return authView('in', ge ? { t: ge } : null); }
     S.user = sess.user;
     var who = document.getElementById('care-who');
     if (who) who.innerHTML = esc(S.user.email) + ' · <button class="care-back" style="margin:0" onclick="ttCareSignOut()">Sign out</button>';
@@ -158,7 +180,7 @@
     if (!p.data) {
       var d = await sb.from('tt_doctors').select('user_id').eq('user_id', S.user.id).maybeSingle();
       if (d.data) { APP.innerHTML = '<div class="care-card care-pending"><div class="big">🩺</div><h2>This is a doctor account</h2><p class="care-muted">Open the doctor space to see your patients.</p><p style="margin-top:14px"><a class="care-btn t" href="doctor.html">Go to the doctor space</a></p></div>'; return; }
-      var ins = await sb.from('tt_parents').insert({ user_id: S.user.id, full_name: meta.full_name || '', phone: meta.phone || '', area: meta.area || '' }).select().single();
+      var ins = await sb.from('tt_parents').insert({ user_id: S.user.id, full_name: meta.full_name || meta.name || '', phone: meta.phone || '', area: meta.area || '' }).select().single();
       if (ins.error) { APP.innerHTML = '<div class="care-card"><p class="care-err">' + esc(ins.error.message) + '</p></div>'; return; }
       p = ins;
     }
@@ -193,6 +215,7 @@
         (k.allergies || []).map(function (a) { return '<span class="chip-a">' + esc(a) + '</span>'; }).join('') +
         (drs ? '<span class="chip-s">' + drs + ' doctor' + (drs > 1 ? 's' : '') + '</span>' : '') + '</div></div></div>';
     }).join('') + '<button class="add-tile" onclick="ttKidForm()">+ Add a child</button></div>';
+    if (!S.me.phone) h = h.replace('<div class="care-grid">', '<div class="care-card care-nudge"><b>Add your mobile number</b><span class="care-muted">So your doctor and Tiny Tummy can reach you on WhatsApp.</span><button class="care-btn g s" onclick="ttMyDetails()">Add it</button></div><div class="care-grid">');
     if (!S.kids.length) h += '<p class="care-muted" style="margin-top:14px">Start by adding your child: name, birth date and any allergies. You can then share their record with your doctor.</p>';
     APP.innerHTML = h;
   }
@@ -427,7 +450,7 @@
   window.ttDrGo = function (v, id) { S.view = v; window.scrollTo(0, 0); if (v === 'patient') return patientView(id); drRoute(); };
 
   function doctorProfileForm(first) {
-    var d = S.me || { full_name: (S.user.user_metadata || {}).full_name || '', specialty: 'Pediatrician', phone: '', whatsapp: '', email: S.user.email, clinic_name: '', clinic_address: '', area: '', lat: null, lng: null, license_no: '', languages: 'Arabic, English, French', bio: '' };
+    var d = S.me || { full_name: (S.user.user_metadata || {}).full_name || (S.user.user_metadata || {}).name || '', specialty: 'Pediatrician', phone: '', whatsapp: '', email: S.user.email, clinic_name: '', clinic_address: '', area: '', lat: null, lng: null, license_no: '', languages: 'Arabic, English, French', bio: '' };
     S.pin = d.lat != null ? { lat: d.lat, lng: d.lng } : null;
     var h = (first ? '' : '<button class="care-back" onclick="ttDrBack()">← Back</button>') +
       '<div class="care-card"><span class="care-kicker dr">Doctor profile</span><h2>' + (first ? 'Tell parents about your practice' : 'Edit my profile') + '</h2>' +
