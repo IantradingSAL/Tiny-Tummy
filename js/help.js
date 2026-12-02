@@ -36,6 +36,20 @@
       ['How does the form work?', 'form send message submit', 'Fill in your name, phone and message, then tap <b>Send on WhatsApp</b> — WhatsApp opens with your message ready; just press send.']] },
     'site-report': { title: 'Project report', intro: 'The Tiny Tummy Standard: how the kitchen runs ISO 22000 food safety, lot traceability, quality gates and the delivery protocol.', qa: [] },
 
+    'family': { title: 'Family portal', intro: 'Your children\'s record: growth charts, allergies, vaccines, visits, the doctor\'s notes and milestones. Pick a child at the top, then use the tabs.', qa: [
+      ['How do I add my child?', 'add child new kid baby register', 'Tap <b>Add child</b> at the top: name, birth date and sex (needed for the growth charts), birth details and allergies.'],
+      ['How do I share with my doctor?', 'share doctor pediatrician send record', 'Tap <b>Share with doctor</b>, find your doctor by name, area or <b>Near me</b>, then <b>Share</b>. You can stop sharing at any time in the <b>Doctors</b> tab.'],
+      ['What are the percentiles?', 'percentile growth chart curve who weight height normal', 'They compare your child with the WHO Child Growth Standards: P50 is the middle, and P3 to P97 is the usual range. What matters most is that your child follows their own curve.'],
+      ['How do I add a measurement?', 'weight height measure add growth', 'Open <b>Growth</b> and tap <b>New measurement</b>.'],
+      ['Where are the next visit and vaccines?', 'visit appointment vaccine reminder calendar', 'At the top of the page, with <b>Add to calendar</b>. All visits are in <b>Visits & notes</b>; vaccines in <b>Health</b>.'],
+      ['Does the kitchen know my child\'s allergies?', 'allergy kitchen meals order', 'Yes: active allergies and intolerances in <b>Health</b> are applied to every Tiny Tummy meal.']] },
+    'doctor': { title: 'Doctor space', intro: 'Your patients, today\'s visits, overdue vaccines and each child\'s chart: growth with WHO percentiles, allergies and conditions, visits, vaccines, milestones and notes.', qa: [
+      ['How do I schedule the next visit?', 'schedule appointment next visit book', 'Open the child, then <b>Schedule visit</b>: date, time, type and reason. The family sees it and can add it to their calendar.'],
+      ['How do I record a visit?', 'record visit consultation soap vitals notes', '<b>Record visit</b> (or <b>Start</b> on the dashboard): vitals, complaint, examination, diagnosis and plan. Weight, length and head go to the growth chart.'],
+      ['Can I add my own items to the lists?', 'list dropdown add custom allergen diagnosis medication', 'Yes: choose <b>Other (type it)</b> in any drop-down and keep it in your list, or manage them in <b>My pick-lists</b>.'],
+      ['How are percentiles calculated?', 'percentile z score who lms chart', 'From the WHO Child Growth Standards (LMS method), with the age corrected for prematurity until 24 months when the weeks at birth are under 37.'],
+      ['How do I plan vaccines?', 'vaccine schedule plan', 'In <b>Vaccines</b>, <b>Suggested schedule</b> lists common vaccines with dates from the birth date: tick what fits your protocol.'],
+      ['Can I print the record?', 'print pdf summary letter', 'Use <b>Print summary</b> on the child\'s chart, then Print or Save as PDF.']] },
     'portal': { title: 'Family portal', intro: 'Your child\'s record: food diary, foods tried, growth, photos, vaccines and doctor notes. Pick a child at the top, then use the tabs.', qa: [
       ['How do I add a child?', 'add child new baby second kid profile create', 'Tap <b>Add child</b> next to your children\'s names, enter first name and date of birth, allergies, diet notes and your doctor, then <b>Save</b>.'],
       ['Where do I see what my child ate?', 'diary meals ate food eaten ingredients order history', 'Open the <b>Food diary</b> tab and tap any meal: you see every ingredient, the amount per portion and the batch number.'],
@@ -148,6 +162,8 @@
     var f = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     if (f === 'dashboard.html') return 'dash-' + (window.current || (location.hash || '#overview').slice(1) || 'overview');
     if (f === 'portal.html') return 'portal';
+    if (f === 'family.html') return 'family';
+    if (f === 'doctor.html') return 'doctor';
     return { 'index.html': 'site-home', '': 'site-home', 'products.html': 'site-menu', 'why-us.html': 'site-why',
       'how-it-works.html': 'site-how', 'contact.html': 'site-contact', 'project-report.html': 'site-report' }[f] || 'site-home';
   }

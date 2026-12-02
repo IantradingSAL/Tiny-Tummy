@@ -3,76 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>For doctors — Tiny Tummy</title>
-  <meta name="description" content="Tiny Tummy for doctors: see the children families share with you and add notes.">
+  <title>Doctor space — Tiny Tummy</title>
+  <meta name="description" content="Tiny Tummy for doctors: your patients, growth charts, visits, vaccines and notes.">
   <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261201d">
-  <link rel="stylesheet" href="css/care.css?v=20261202b">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/care.css?v=20261202d">
   <link rel="icon" type="image/png" href="images/tt-logo-mark.png">
 </head>
-<body data-mode="doctor">
-
-<div class="bar">🚚 Order before 3:00 PM for next-day delivery — everywhere in Lebanon (except Sundays)</div>
-
-<header class="site">
-  <div class="nav">
-    <a class="logo" href="index.html" aria-label="Tiny Tummy — home"><img src="images/tt-logo.png" alt="Tiny Tummy — huge love in a plate" width="169" height="59"></a>
-    <button class="nav-toggle" onclick="ttNavToggle()" aria-label="Menu">☰</button>
-    <nav class="links">
-      <a href="index.html">Home</a>
-      <a href="products.html">Menu</a>
-      <a href="why-us.html">Why Us?</a>
-      <a href="how-it-works.html">How It Works</a>
-      <a href="contact.html">Contact</a>
-      <a href="family.html" class="nav-portal">Family portal</a>
-    </nav>
-  </div>
-</header>
+<body data-mode="doctor" class="dr-mode">
+<header class="top"><div class="top-in">
+  <a href="index.html"><img class="logo" src="images/tt-logo.png" alt="Tiny Tummy — huge love in a plate" width="169" height="59"></a>
+  <span class="tag">Doctor space</span>
+  <span class="sp"></span>
+  <span class="who" id="care-who"></span>
+</div></header>
 <main class="care-main">
-  <div class="care-who" id="care-who" style="justify-content:flex-end;margin-bottom:8px"></div>
   <div id="care-app"><div class="care-card"><p class="care-muted">Loading…</p></div></div>
 </main>
-
-<footer class="site">
-  <div class="foot">
-    <div>
-      <img class="foot-logo" src="images/tt-logo.png" alt="Tiny Tummy — huge love in a plate" width="169" height="59">
-      <p>Your baby's best mealstone. Healthy, delicious and diverse meals for babies and toddlers, made in Lebanon.</p>
-    </div>
-    <div>
-      <h4>Explore</h4>
-      <ul>
-        <li><a href="products.html">Menu</a></li>
-        <li><a href="why-us.html">Why Us?</a></li>
-        <li><a href="how-it-works.html">How It Works</a></li>
-        <li><a href="contact.html">Contact</a></li>
-        <li><a href="family.html">👨‍👩‍👧 Family portal</a></li>
-        <li><a href="doctor.html">🩺 For doctors</a></li>
-        <li><a href="invoice.html">🧾 Tax invoice request</a></li>
-        <li><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms</a></li>
-        <li><a href="dashboard.html">🔐 Staff dashboard</a></li>
-      </ul>
-    </div>
-    <div>
-      <h4>Get in touch</h4>
-      <ul>
-        <li><a href="tel:+96170341002">📞 +961 70 341 002</a></li>
-        <li><a href="https://wa.me/96170341002" target="_blank" rel="noopener">💬 WhatsApp +961 70 341 002</a></li>
-        <li><a href="mailto:tinytummylb@outlook.com">✉️ tinytummylb@outlook.com</a></li>
-        <li><a href="https://www.instagram.com/tinytummylb/" target="_blank" rel="noopener">📷 @tinytummylb</a></li>
-        <li><a href="https://www.facebook.com/tinytummylb/" target="_blank" rel="noopener">👍 Tiny Tummy on Facebook</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="copyright">© Tiny Tummy Lebanon. All rights reserved.</div>
+<footer class="site-foot">
+  <a href="index.html">Tiny Tummy</a> · <a href="products.html">Menu</a> · <a href="family.html">Family portal</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="https://wa.me/96170341002" target="_blank" rel="noopener">WhatsApp +961 70 341 002</a>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/site.js?v=20261201b"></script>
-<script src="js/care.js?v=20261202c"></script>
+<script src="js/who-lms.js?v=20261202a"></script>
+<script src="js/care.js?v=20261202d"></script>
 <script src="js/help.js"></script>
 </body>
 </html>

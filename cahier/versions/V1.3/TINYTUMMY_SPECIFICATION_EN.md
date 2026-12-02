@@ -61,6 +61,9 @@ particular order, customer or invoice) are not.
   WhatsApp or phone and share a child's record; doctors have their own space
   with their patients and add notes, growth, vaccines and allergies
   (01/12/2026, #24).
+- **A professional child record**: WHO growth charts with percentiles,
+  structured allergies and conditions from pick-lists, visits with notes and
+  calendar files, vaccines, milestones and a doctor dashboard (02/12/2026, #30).
 - **Analytics**: sales dashboard, customer lifetime value (LTV) and
   acquisition cost (CAC), product costing and monthly P&L, VAT, numbered tax
   invoices with a customer form for invoice details, and a full printable
@@ -242,7 +245,61 @@ checklist, programs, delivery agents) is present.
 - **Protection**: these rules are enforced in the database (row-level
   security): a parent never sees another family, a doctor sees only the
   children shared with them and only while approved, and cannot change a
-  child's name or birth date. Database: `supabase/schema7_care.sql`.
+  child's name or birth date. Database: `supabase/schema7_care.sql` and
+  `supabase/schema9_care_clinical.sql`.
+
+### 3 ter. The child's record (Family portal and doctor space)
+
+Both pages share the look of the Family Portal demo: navy top bar, a hero card
+per child (pink for a girl, blue for a boy), pill tabs and figure cards.
+
+- **Family portal**: child switcher at the top; hero with age (in months and
+  days, plus the corrected age for a premature baby), birth details, active
+  allergies, *Share with doctor* and *Order on WhatsApp* (with the child's
+  allergies). Banners for the next visit (*Add to calendar*) and vaccines due
+  or overdue. Tabs: *Overview* (latest weight and height with percentile,
+  next visit, vaccines due, feeding stage, weight chart, latest from the
+  doctor), *Growth*, *Health* (allergies, intolerances, conditions,
+  medications, vaccines), *Visits & notes*, *Milestones*, *Doctors* (contact,
+  stop sharing), *Profile*.
+- **Doctor space — dashboard**: today's visits and the next 7 days (with
+  *Start*, *Chart* and a WhatsApp reminder to the parent), patients with
+  overdue vaccines, and the patient list (search by child, parent, phone or
+  allergy; filters by age band, allergies, overdue vaccines, no visit
+  scheduled; sort by name, age, last and next visit).
+- **Doctor space — chart**: hero with a severe-allergy alert, parent contact
+  buttons, *Schedule visit*, *Record visit*, *Print summary*; tabs *Summary*,
+  *Growth*, *Allergies & conditions*, *Visits*, *Vaccines*, *Milestones*,
+  *Notes*, *Profile* (birth details: weeks of pregnancy, weight, length, blood
+  type).
+- **Growth**: WHO Child Growth Standards 0–5 years (weight, length/height,
+  head circumference and BMI for age, by sex), percentile curves P3, P15, P50,
+  P85, P97, the child's points with percentile and z-score on hover, a table
+  of every measurement with percentiles, velocity (g/day, cm/month, change of
+  z) and flags beyond ±2 and ±3 z. Below 37 weeks at birth the age is
+  corrected until 24 months. Reference data: `js/who-lms.js`.
+- **Pick-lists**: allergens, intolerances, conditions, medications,
+  reactions, visit types and diagnoses come from drop-down lists; *Other*
+  types a new item, which a doctor can keep in their own list (*My
+  pick-lists*), shown first next time. Each entry has a severity, reaction,
+  details or dose, a start date and can be marked resolved.
+- **Visits**: the doctor schedules a visit (date, time, length, type,
+  reason) and records it (vitals: weight, length, head, temperature, heart and
+  breathing rate, oxygen saturation; complaint, examination, diagnosis, plan);
+  the measurements go into the growth chart. The family sees the visit and the
+  plan, and downloads a calendar file with a reminder.
+- **Vaccines**: due and given dates with status (given, due soon, overdue,
+  planned); a suggested schedule the doctor ticks and dates from the birth
+  date (adjusted to their protocol; nothing is added without their choice).
+- **Milestones**: about 35 development milestones from 2 months to 5 years
+  (CDC 2022 checklists), ticked by the parent or the doctor with the date;
+  those not ticked two months after the usual age are pointed out.
+- **Allergies and the kitchen**: the active allergies and intolerances form
+  the child's allergy list used for every meal (server rule); each change is
+  kept with who made it and when.
+- **Print summary**: a one-page record (details, allergies, conditions,
+  medications, growth with percentiles, vaccines, visits, notes) to print or
+  save as PDF.
 
 ## 4. Operations dashboard — modules
 
@@ -720,6 +777,7 @@ they are saved on the server, so every computer sees the same ones.
 - Dashboard: Analytics page (Money) — overview with charts, LTV & CAC with monthly marketing spend, costing from the linked recipes and monthly P&L with operating costs, VAT by month with input VAT, tax invoices (sequential numbers, void, print / PDF), customer invoice requests, full report and CSV exports, settings for company details, VAT and cost assumptions; Ask me answers LTV, CAC, margin, VAT and invoice questions (01/12/2026, #25).
 - Website: Tax invoice request page (invoice.html), linked in every footer (01/12/2026, #25).
 - Dashboard: a link that opens a page directly (#shopify, #doctors, #analytics) now opens that page (01/12/2026, #25).
+- Family portal and doctor space rebuilt in the Family Portal demo design, with a full clinical record: WHO growth charts (weight, height, head, BMI) with percentiles and z-scores and corrected age for prematurity, structured allergies / intolerances / conditions / medications from pick-lists (a doctor's own items kept), visits scheduled and recorded with vitals and SOAP notes plus calendar files, suggested vaccine schedule, development milestones, birth details, printable summary; doctor dashboard with today's visits, the next 7 days, overdue vaccines and a searchable patient list (02/12/2026, #30).
 - Family portal: empty name, mobile and area filled automatically from Google and from the parent's own Shopify customer record (confirmed email only) (02/12/2026, #29).
 - Website: Privacy policy (privacy.html) and Terms of use (terms.html) pages, linked in every footer and on the account sign-up screens; needed for Google sign-in (02/12/2026, #28).
 - Family portal and doctor page: sign in or create the account with Google (Continue with Google / Sign up with Google); a new parent is asked to add a mobile number; clear messages when Google sign-in is cancelled or not switched on (02/12/2026, #27).
