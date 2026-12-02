@@ -56,6 +56,7 @@
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>',
+    camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
     bowl: '<path d="M2 12h20a10 10 0 0 1-20 0zM7 12a5 5 0 0 1 10 0"/>'
   };
   function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || IC.info) + '</svg>'; }
@@ -364,6 +365,7 @@
     var r = await Promise.all([q('tt_kid_notes', 'created_at'), q('tt_kid_growth', 'measured_on'), q('tt_kid_vaccines', 'due_on', true), q('tt_kid_conditions', 'created_at'),
       q('tt_kid_visits', 'scheduled_at'), q('tt_kid_milestones', 'achieved_on'), q('tt_kid_allergy_log', 'created_at')]);
     var R = { notes: r[0].data || [], growth: r[1].data || [], vaccines: r[2].data || [], conditions: r[3].data || [], visits: r[4].data || [], milestones: r[5].data || [], allergyLog: r[6].data || [] };
+    var ph = await sb.from('tt_kid_photos').select('*').eq('kid_id', id).order('taken_on', { ascending: false }); R.photos = ph.data || [];
     if (DR) { var vr = await sb.from('tt_kid_voice').select('*').eq('kid_id', id).order('created_at', { ascending: false }); R.voices = vr.data || []; } else R.voices = [];
     R.growth.sort(function (a, b) { return a.measured_on < b.measured_on ? 1 : a.measured_on > b.measured_on ? -1 : (a.created_at < b.created_at ? 1 : -1); });
     return R;
@@ -383,7 +385,7 @@
   function heroHtml(k, R, acts) {
     var cls = sexClass(k), bd = k.dob ? (function () { var nb = new Date(k.dob + 'T00:00:00'), n = new Date(); nb.setFullYear(n.getFullYear()); if (dOnly(nb) < dOnly(n)) nb.setFullYear(n.getFullYear() + 1); return daysBetween(n, nb); })() : null;
     var al = activeConds(R, ['allergy', 'intolerance']), corr = k.dob && correctedDays(k, daysBetween(k.dob, new Date())) !== daysBetween(k.dob, new Date());
-    return '<div class="hero"><div class="av ' + cls + '">' + esc(initials(k.first_name)) + '</div><div style="min-width:0"><h1>' + esc(kidName(k)) + '</h1>' +
+    return '<div class="hero">' + (DR ? avatar(k, '') : '<button type="button" class="av-edit" title="Change ' + attr(k.first_name) + '\'s photo" onclick="ttPickPhoto(1)">' + avatar(k, '') + '<span class="av-cam">' + ic('camera') + '</span></button>') + '<div style="min-width:0"><h1>' + esc(kidName(k)) + '</h1>' +
       '<div class="age">' + (k.dob ? esc(ageText(k.dob)) : 'Add a birth date') + (corr ? ' <span class="chip plum">corrected ' + esc(ageText(addDays(k.dob, (40 - k.gestation_weeks) * 7))) + '</span>' : '') + '</div>' +
       '<div class="meta">' + (k.dob ? '<span>' + ic('cal') + ' Born ' + esc(fmtDate(k.dob)) + '</span>' : '') + (bd != null ? '<span>' + ic('star') + ' Birthday in ' + bd + ' day' + (bd === 1 ? '' : 's') + '</span>' : '') +
       (k.sex ? '<span>' + ic('child') + ' ' + esc(k.sex) + '</span>' : '') + (k.blood_type ? '<span>' + ic('heart') + ' ' + esc(k.blood_type) + '</span>' : '') +
@@ -561,6 +563,89 @@
       }).join('') + '</div>' : '<div class="empty">' + ic('steth') + 'Not shared with a doctor yet. Find your doctor and share ' + esc(k.first_name) + '\'s record in one tap.</div>') + '</div>';
   }
 
+  /* ── photos: private album per child (bucket care-photos, path <kid_id>/<file>) and a profile picture.
+     Seen by the parent and the child's doctors; images are resized in the browser before upload. ── */
+  var URLS = {};
+  function avatar(k, extra) {
+    var cls = 'av ' + sexClass(k) + (extra ? ' ' + extra : '');
+    return k && k.photo_path ? '<span class="' + cls + '"><img data-p="' + attr(k.photo_path) + '" alt=""></span>' : '<span class="' + cls + '">' + esc(initials(k ? k.first_name : '?')) + '</span>';
+  }
+  async function hydrate() {
+    var imgs = Array.prototype.slice.call(document.querySelectorAll('img[data-p]:not([src])')); if (!imgs.length) return;
+    var need = imgs.map(function (i) { return i.getAttribute('data-p'); }).filter(function (p, i, a) { return !URLS[p] && a.indexOf(p) === i; });
+    if (need.length) { var r = await sb.storage.from('care-photos').createSignedUrls(need, 3600); (r.data || []).forEach(function (x) { if (x.signedUrl) URLS[x.path] = x.signedUrl; }); }
+    imgs.forEach(function (i) { var u = URLS[i.getAttribute('data-p')]; if (u) i.src = u; else i.parentNode && i.parentNode.classList.add('noimg'); });
+  }
+  function tabPhotos(k, R) {
+    var canSet = !DR;
+    return '<div class="panel"><div class="ph"><h3>' + ic('camera') + ' ' + esc(k.first_name) + '\'s photos</h3><button class="btn p s" onclick="ttPickPhoto()">' + ic('plus') + ' Add photos</button></div>' +
+      '<p class="muted" style="margin:-4px 0 12px">Private: only you' + (DR ? ', the family' : '') + ' and ' + (DR ? 'the child\'s other doctors' : esc(k.first_name) + '\'s doctors') + ' can see them. Useful to show a rash or a reaction to the doctor.</p>' +
+      '<div class="album"><button type="button" class="upload" onclick="ttPickPhoto()">' + ic('camera') + '<span>Add photos</span><small>from the camera or the gallery</small></button>' +
+      R.photos.map(function (p) {
+        var prof = k.photo_path === p.path, mine = p.author_id === S.user.id || !DR;
+        return '<figure class="ph-card"><img data-p="' + attr(p.path) + '" alt="' + attr(p.caption || 'Photo of ' + k.first_name) + '" loading="lazy" onclick="ttPhotoView(\'' + p.id + '\')">' +
+          (prof ? '<span class="ph-prof">' + ic('star') + ' Profile</span>' : '') +
+          '<figcaption><b>' + esc(p.caption || fmtDate(p.taken_on)) + '</b><small>' + esc((p.caption ? fmtDate(p.taken_on) + ' · ' : '') + (k.dob ? ageText(k.dob, p.taken_on) + ' · ' : '') + nameOf(p.author_id, p.author_role)) + '</small>' +
+          '<span class="ph-acts">' + (canSet && !prof ? '<button class="ib" title="Use as profile picture" onclick="ttSetProfile(\'' + js(p.path) + '\')">' + ic('star') + '</button>' : '') +
+          '<button class="ib" title="Edit caption" onclick="ttPhotoEdit(\'' + p.id + '\')">' + ic('edit') + '</button>' + (mine ? '<button class="ib" title="Delete" onclick="ttPhotoDel(\'' + p.id + '\')">' + ic('trash') + '</button>' : '') + '</span></figcaption></figure>';
+      }).join('') + '</div>' + (R.photos.length ? '' : '<p class="muted" style="margin-top:10px">No photo yet.</p>') + '</div>';
+  }
+  /* resize to at most 1600 px (JPEG) so phone photos upload fast; keep the original if the browser cannot read it */
+  function shrink(file) {
+    return new Promise(function (res) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return res(file);
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var m = 1600, w = img.naturalWidth, h = img.naturalHeight, f = Math.min(1, m / Math.max(w, h));
+        if (f === 1 && file.size < 1.5e6) { URL.revokeObjectURL(url); return res(file); }
+        var c = document.createElement('canvas'); c.width = Math.round(w * f); c.height = Math.round(h * f);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { res(b || file); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); res(file); };
+      img.src = url;
+    });
+  }
+  window.ttPickPhoto = function (asProfile) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = !asProfile;
+    inp.onchange = function () { if (inp.files && inp.files.length) uploadPhotos(Array.prototype.slice.call(inp.files), !!asProfile); };
+    inp.click();
+  };
+  async function uploadPhotos(files, asProfile) {
+    var k = S.kidRow, ok = 0, last = null; toast('Uploading ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '…');
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i]; if (f.size > 20e6) { toast(f.name + ' is too large'); continue; }
+      var b = await shrink(f), ext = b.type === 'image/png' ? 'png' : b.type === 'image/webp' ? 'webp' : /hei[cf]/.test(b.type) ? 'heic' : 'jpg';
+      var path = k.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      var up = await sb.storage.from('care-photos').upload(path, b, { contentType: b.type || 'image/jpeg' });
+      if (up.error) { toast('Upload failed: ' + up.error.message); continue; }
+      var taken = f.lastModified ? iso(new Date(f.lastModified)) : today(); if (taken > today()) taken = today();
+      var r = await sb.from('tt_kid_photos').insert({ kid_id: k.id, path: path, taken_on: taken }); if (!r.error) { ok++; last = path; }
+    }
+    if (asProfile && last && !DR) await sb.from('tt_kids').update({ photo_path: last }).eq('id', k.id);
+    toast(ok ? ok + ' photo' + (ok > 1 ? 's' : '') + ' added' : 'No photo added'); if (!asProfile) S.tab = 'photos'; await refreshKid();
+  }
+  window.ttSetProfile = function (path) { sb.from('tt_kids').update({ photo_path: path }).eq('id', S.kidRow.id).then(async function (r) { if (r.error) return toast(r.error.message); toast('Profile picture updated'); await refreshKid(); }); };
+  window.ttPhotoDel = function (id) {
+    var p = S.rec.photos.filter(function (x) { return x.id === id; })[0]; if (!p || !confirm('Delete this photo?')) return;
+    sb.from('tt_kid_photos').delete().eq('id', id).then(async function (r) {
+      if (r.error) return toast(r.error.message); await sb.storage.from('care-photos').remove([p.path]);
+      if (S.kidRow.photo_path === p.path && !DR) await sb.from('tt_kids').update({ photo_path: '' }).eq('id', S.kidRow.id);
+      toast('Deleted'); await refreshKid();
+    });
+  };
+  window.ttPhotoEdit = function (id) {
+    var p = S.rec.photos.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+    dlg('<h2>' + ic('camera') + ' Photo details</h2><form class="frm" onsubmit="return ttPhotoSave(event,\'' + id + '\')"><label>Caption<input id="pc-cap" maxlength="200" value="' + attr(p.caption) + '" placeholder="e.g. First steps, rash on the arm"></label><label>Date<input id="pc-d" type="date" max="' + today() + '" value="' + attr(p.taken_on) + '"></label>' +
+      '<div class="care-acts"><button class="btn p" type="submit">' + ic('check') + ' Save</button><button class="btn o" type="button" onclick="ttCareClose()">Cancel</button></div></form>');
+  };
+  window.ttPhotoSave = function (e, id) { e.preventDefault(); sb.from('tt_kid_photos').update({ caption: val('pc-cap'), taken_on: val('pc-d') || today() }).eq('id', id).then(async function (r) { if (r.error) return toast(r.error.message); closeDlg(); await refreshKid(); }); return false; };
+  window.ttPhotoView = function (id) {
+    var p = S.rec.photos.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+    dlg('<figure class="ph-big"><img data-p="' + attr(p.path) + '" alt=""><figcaption><b>' + esc(p.caption || '') + '</b> <span class="muted">' + esc(fmtDate(p.taken_on)) + '</span></figcaption></figure><div class="care-acts" style="margin-top:10px"><button class="btn o" onclick="ttCareClose()">Close</button></div>', true);
+    hydrate();
+  };
+
   /* render the record of the current child, for either role */
   function renderRecord() {
     var k = S.kidRow, R = S.rec; if (!k || !R) return;
@@ -573,12 +658,12 @@
         heroHtml(k, R, '<button class="btn p" onclick="ttVisit()">' + ic('calplus') + ' Schedule visit</button><button class="btn g" onclick="ttVisit(null,1)">' + ic('steth') + ' Record visit</button><button class="btn o" onclick="ttPrint()">' + ic('print') + ' Print summary</button>') +
         '<div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px"><span class="av">' + esc(initials(p.full_name)) + '</span><div style="flex:1;min-width:160px"><b>' + esc(p.full_name || 'Parent') + '</b><div class="muted">' + esc([p.phone, p.area].filter(Boolean).join(' · ') || 'No phone given') + '</div></div>' + contactBtns(p.phone, p.phone, 'Hello ' + (p.full_name || '') + ', this is ' + S.me.full_name + ' about ' + k.first_name + '.') + '</div>' +
         bannersHtml(k, R) +
-        tabsHtml([['overview', 'home', 'Summary'], ['growth', 'chart', 'Growth', R.growth.length], ['conditions', 'shield', 'Allergies & conditions', nCond], ['visits', 'cal', 'Visits', nUp || null], ['vaccines', 'syringe', 'Vaccines', nVax || null], ['milestones', 'flag', 'Milestones'], ['notes', 'note', 'Notes', R.notes.length], ['profile', 'user', 'Profile']]);
+        tabsHtml([['overview', 'home', 'Summary'], ['growth', 'chart', 'Growth', R.growth.length], ['conditions', 'shield', 'Allergies & conditions', nCond], ['visits', 'cal', 'Visits', nUp || null], ['vaccines', 'syringe', 'Vaccines', nVax || null], ['milestones', 'flag', 'Milestones'], ['notes', 'note', 'Notes', R.notes.length], ['photos', 'camera', 'Photos', R.photos.length || null], ['profile', 'user', 'Profile']]);
     } else {
       h += kidsBar() + (S.me.phone ? '' : '<div class="banner nudge"><span class="bi">' + ic('phone') + '</span><div><b>Add your mobile number</b><p>So your doctor and Tiny Tummy can reach you on WhatsApp.</p></div><button class="btn g s" onclick="ttMyDetails()">Add it</button></div>') +
         heroHtml(k, R, '<button class="btn p" onclick="ttGo(\'find\',\'' + k.id + '\')">' + ic('steth') + ' Share with doctor</button><a class="btn w" target="_blank" rel="noopener" href="https://wa.me/' + TT_WA + '?text=' + encodeURIComponent('Hello Tiny Tummy! I would like to order meals for ' + k.first_name + (k.dob ? ' (' + ageText(k.dob) + ')' : '') + '.' + (k.allergies && k.allergies.length ? ' Allergies: ' + k.allergies.join(', ') + '.' : '')) + '">' + ic('wa') + ' Order on WhatsApp</a>') +
         bannersHtml(k, R) +
-        tabsHtml([['overview', 'home', 'Overview'], ['growth', 'chart', 'Growth', R.growth.length], ['health', 'shield', 'Health', nCond + R.vaccines.length || null], ['visits', 'cal', 'Visits & notes', nUp || null], ['milestones', 'flag', 'Milestones'], ['doctors', 'steth', 'Doctors'], ['profile', 'user', 'Profile']]);
+        tabsHtml([['overview', 'home', 'Overview'], ['growth', 'chart', 'Growth', R.growth.length], ['health', 'shield', 'Health', nCond + R.vaccines.length || null], ['visits', 'cal', 'Visits & notes', nUp || null], ['milestones', 'flag', 'Milestones'], ['photos', 'camera', 'Photos', R.photos.length || null], ['doctors', 'steth', 'Doctors'], ['profile', 'user', 'Profile']]);
     }
     var t = S.tab;
     if (t === 'growth') body = tabGrowth(k, R);
@@ -588,10 +673,11 @@
     else if (t === 'visits') body = tabVisits(k, R);
     else if (t === 'notes') body = tabNotes(k, R);
     else if (t === 'milestones') body = tabMilestones(k, R);
+    else if (t === 'photos') body = tabPhotos(k, R);
     else if (t === 'doctors' && !DR) body = tabDoctors(k);
     else if (t === 'profile') body = tabProfile(k, R);
     else { S.tab = 'overview'; body = tabOverview(k, R); }
-    APP.innerHTML = h + body;
+    APP.innerHTML = h + body; hydrate();
   }
   async function refreshKid() {
     if (DR) { await loadPatients(); S.kidRow = S.patients.filter(function (x) { return x.id === S.kidRow.id; })[0] || S.kidRow; }
@@ -639,7 +725,7 @@
     if (dIds.length) { var dd = await sb.from('tt_doctors').select('*').in('user_id', dIds); S.myDoctors = dd.data || []; }
   }
   function kidsBar() {
-    return '<div class="kids">' + S.kids.map(function (k) { return '<button class="kid' + (S.kidRow && k.id === S.kidRow.id ? ' on' : '') + '" onclick="ttPickKid(\'' + k.id + '\')"><span class="av ' + sexClass(k) + '">' + esc(initials(k.first_name)) + '</span>' + esc(k.first_name) + ' <small>' + esc(ageShort(k.dob)) + '</small></button>'; }).join('') +
+    return '<div class="kids">' + S.kids.map(function (k) { return '<button class="kid' + (S.kidRow && k.id === S.kidRow.id ? ' on' : '') + '" onclick="ttPickKid(\'' + k.id + '\')">' + avatar(k, '') + '' + esc(k.first_name) + ' <small>' + esc(ageShort(k.dob)) + '</small></button>'; }).join('') +
       '<button class="kid add" onclick="ttKidForm()">' + ic('plus') + ' Add child</button></div>';
   }
   async function route() {
@@ -932,7 +1018,7 @@
     var due = R.vaccines.filter(function (x) { var s = vacStatus(x); return s === 'over' || s === 'soon'; });
     var comps = v && v.reason ? [] : [], diagList = listOf('diagnosis'), diagSel = v && v.diagnosis ? String(v.diagnosis).split(/\s*;\s*/).filter(Boolean) : [];
     var vital = function (id, label, unit, value, step, zid) { return '<label class="vital"><span>' + label + '</span><div class="vi-in"><input id="' + id + '" type="number" step="' + step + '" inputmode="decimal" value="' + attr(value == null ? '' : value) + '" oninput="ttVitalsZ()"><em>' + unit + '</em></div><span class="vz" id="' + (zid || id + '-z') + '"></span></label>'; };
-    var side = '<aside class="cw-side"><div class="cw-card"><div class="cw-who"><span class="av ' + sexClass(k) + '">' + esc(initials(k.first_name)) + '</span><div><b>' + esc(kidName(k)) + '</b><small>' + esc([ageText(k.dob), k.sex].filter(Boolean).join(' · ')) + '</small></div></div>' +
+    var side = '<aside class="cw-side"><div class="cw-card"><div class="cw-who">' + avatar(k, '') + '<div><b>' + esc(kidName(k)) + '</b><small>' + esc([ageText(k.dob), k.sex].filter(Boolean).join(' · ')) + '</small></div></div>' +
       (al.length ? '<div class="cw-al">' + ic('alert') + ' ' + al.map(function (c) { return esc(c.name) + (c.severity ? ' (' + esc(c.severity) + ')' : ''); }).join(', ') + '</div>' : '<div class="cw-ok">' + ic('check') + ' No known allergy</div>') +
       '<dl class="kv"><dt>Weight</dt><dd>' + (lw ? esc(lw.g.weight_kg) + ' kg · P' + pctText(lw.z.wfa) + ' <span class="muted">' + esc(fmtDate(lw.g.measured_on)) + '</span>' : '—') + '</dd><dt>Height</dt><dd>' + (lh ? esc(lh.g.height_cm) + ' cm · P' + pctText(lh.z.lhfa) : '—') + '</dd>' +
       '<dt>Medications</dt><dd>' + (meds.length ? esc(meds.map(function (c) { return c.name + (c.detail ? ' ' + c.detail : ''); }).join('; ')) : '—') + '</dd><dt>Conditions</dt><dd>' + (cond.length ? esc(cond.map(function (c) { return c.name; }).join('; ')) : '—') + '</dd>' +
@@ -1101,9 +1187,9 @@
     h += '<div class="g2"><div class="panel"><div class="ph"><h3>' + ic('cal') + ' Today</h3><span class="muted">' + todays.length + ' visit' + (todays.length === 1 ? '' : 's') + '</span></div>' + (todays.length ? todays.map(agendaRow).join('') : '<div class="empty">' + ic('cal') + 'No visit today.</div>') +
       (missed.length ? '<p class="muted" style="margin-top:8px">' + missed.length + ' past visit(s) still marked scheduled: open them to record or mark missed.</p>' : '') + '</div>' +
       '<div class="panel"><div class="ph"><h3>' + ic('clock') + ' Coming up</h3><span class="muted">next 7 days</span></div>' + (week.length ? week.map(agendaRow).join('') : '<div class="empty">' + ic('clock') + 'Nothing scheduled this week.</div>') + '</div></div>';
-    if (overdue.length) h += '<div class="panel"><div class="ph"><h3>' + ic('syringe') + ' Overdue vaccines</h3></div>' + overdue.map(function (k) { var p = S.parentsById[k.parent_id] || {}, l = pOverdue(k); return '<div class="agenda"><span class="av ' + sexClass(k) + '">' + esc(initials(k.first_name)) + '</span><div><b>' + esc(kidName(k)) + '</b><small>' + esc(l.map(function (v) { return v.name + ' (due ' + fmtDate(v.due_on) + ')'; }).join(' · ')) + '</small></div><div class="care-acts"><button class="btn o s" onclick="ttDrGoTab(\'' + k.id + '\',\'vaccines\')">Open</button>' + (p.phone ? '<a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/' + digits(p.phone) + '?text=' + encodeURIComponent('Hello ' + (p.full_name || '') + ', ' + k.first_name + ' is due for: ' + l.map(function (v) { return v.name; }).join(', ') + '. Please call the clinic to book. ' + S.me.full_name) + '">' + ic('wa') + ' Remind</a>' : '') + '</div></div>'; }).join('') + '</div>';
+    if (overdue.length) h += '<div class="panel"><div class="ph"><h3>' + ic('syringe') + ' Overdue vaccines</h3></div>' + overdue.map(function (k) { var p = S.parentsById[k.parent_id] || {}, l = pOverdue(k); return '<div class="agenda">' + avatar(k, '') + '<div><b>' + esc(kidName(k)) + '</b><small>' + esc(l.map(function (v) { return v.name + ' (due ' + fmtDate(v.due_on) + ')'; }).join(' · ')) + '</small></div><div class="care-acts"><button class="btn o s" onclick="ttDrGoTab(\'' + k.id + '\',\'vaccines\')">Open</button>' + (p.phone ? '<a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/' + digits(p.phone) + '?text=' + encodeURIComponent('Hello ' + (p.full_name || '') + ', ' + k.first_name + ' is due for: ' + l.map(function (v) { return v.name; }).join(', ') + '. Please call the clinic to book. ' + S.me.full_name) + '">' + ic('wa') + ' Remind</a>' : '') + '</div></div>'; }).join('') + '</div>';
     h += patientsPanel();
-    APP.innerHTML = h;
+    APP.innerHTML = h; hydrate();
     var inp = document.getElementById('pq'); if (inp && S.pqFocus) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   }
   function patientsPanel() {
@@ -1126,7 +1212,7 @@
       [['b0', 'Under 6 months'], ['b1', '6–12 months'], ['b2', '1–2 years'], ['b3', '2–5 years'], ['b4', '5 years and over'], ['allergy', 'With allergies'], ['vax', 'Overdue vaccines'], ['novisit', 'No visit scheduled']].map(function (o) { return '<option value="' + o[0] + '"' + (f === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
       (list.length ? '<div class="tscroll"><table class="t"><thead><tr>' + th('name', 'Patient') + th('age', 'Age') + '<th>Allergies</th>' + th('last', 'Last visit') + th('next', 'Next visit') + '<th>Parent</th><th></th></tr></thead><tbody>' + list.map(function (k) {
         var p = S.parentsById[k.parent_id] || {}, lv = pLast(k), nv = pNext(k), ov = pOverdue(k).length;
-        return '<tr class="click" onclick="ttDrGo(\'patient\',\'' + k.id + '\')"><td><span style="display:flex;gap:8px;align-items:center"><span class="av ' + sexClass(k) + '">' + esc(initials(k.first_name)) + '</span><b>' + esc(kidName(k)) + '</b>' + (ov ? ' <span class="chip bad" title="Overdue vaccines">' + ic('syringe') + ' ' + ov + '</span>' : '') + '</span></td>' +
+        return '<tr class="click" onclick="ttDrGo(\'patient\',\'' + k.id + '\')"><td><span style="display:flex;gap:8px;align-items:center">' + avatar(k, '') + '<b>' + esc(kidName(k)) + '</b>' + (ov ? ' <span class="chip bad" title="Overdue vaccines">' + ic('syringe') + ' ' + ov + '</span>' : '') + '</span></td>' +
           '<td>' + esc(ageShort(k.dob)) + (k.sex ? ' <span class="muted">· ' + esc(k.sex) + '</span>' : '') + '</td><td>' + ((k.allergies || []).length ? k.allergies.map(function (a) { return '<span class="chip bad">' + esc(a) + '</span>'; }).join(' ') : '<span class="muted">none</span>') + '</td>' +
           '<td>' + (lv ? esc(fmtDate(lv.scheduled_at)) : '<span class="muted">—</span>') + '</td><td>' + (nv ? '<b>' + esc(fmtDT(nv.scheduled_at)) + '</b>' : '<span class="muted">—</span>') + '</td><td>' + esc(p.full_name || '') + '<div class="muted">' + esc(p.phone || '') + '</div></td>' +
           '<td onclick="event.stopPropagation()">' + (p.phone ? '<a class="btn w s" target="_blank" rel="noopener" href="https://wa.me/' + digits(p.phone) + '">' + ic('wa') + '</a>' : '') + '</td></tr>';

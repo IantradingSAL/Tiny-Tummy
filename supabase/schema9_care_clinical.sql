@@ -173,3 +173,15 @@ create table if not exists public.tt_kid_voice (
 -- RLS: "voice doctors read" / "voice doctor insert" (tt_is_doctor_of), author update/delete;
 -- trigger tt_voice_guard keeps doctor_id, kid_id and path; function tt_path_kid(path);
 -- storage policies "tt care voice read/insert" (tt_is_doctor_of(tt_path_kid(name))) and "tt care voice delete" (owner).
+
+-- ── photos (applied 02/12/2026): tt_kids.photo_path (profile picture) and tt_kid_photos (album);
+--    private bucket care-photos, path <kid_id>/<file>; parent and the child's doctors read and add;
+--    the author or the parent deletes. Policies "photos read/insert/update/delete" and
+--    storage policies "tt care photos read/insert/delete" (tt_is_parent_of / tt_is_doctor_of(tt_path_kid(name))). ──
+alter table public.tt_kids add column if not exists photo_path text not null default '';
+create table if not exists public.tt_kid_photos (
+  id uuid primary key default gen_random_uuid(),
+  kid_id uuid not null references public.tt_kids(id) on delete cascade,
+  path text not null, caption text not null default '', taken_on date not null default current_date,
+  author_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  author_role text not null default 'parent', created_at timestamptz not null default now());

@@ -342,6 +342,12 @@ un garçon), onglets en pastilles et cartes de chiffres.
 - **Allergies et cuisine** : les allergies et intolérances actives forment la
   liste d'allergies de l'enfant utilisée pour chaque repas (règle serveur) ;
   chaque changement est conservé avec son auteur et sa date.
+- **Photos** : un album privé par enfant (onglet *Photos*) et une photo de
+  profil (toucher la photo de l'enfant dans la carte, ou *Utiliser comme photo
+  de profil*). Les photos sont réduites dans le navigateur avant l'envoi,
+  datées et légendées ; le parent et les médecins de l'enfant les voient (utile
+  pour montrer une éruption ou une réaction), stockées dans le compartiment
+  privé `care-photos`.
 - **Résumé imprimable** : une page (données, allergies, pathologies,
   traitements, croissance avec percentiles, vaccins, visites, notes) à
   imprimer ou enregistrer en PDF.
@@ -877,6 +883,7 @@ le serveur, donc chaque ordinateur voit les mêmes.
 - Tableau de bord : page Analytique (Finances) — vue d'ensemble avec graphiques, LTV & CAC avec dépenses marketing mensuelles, coûts à partir des recettes liées et compte de résultat mensuel avec charges d'exploitation, TVA par mois avec TVA sur achats, factures fiscales (numéros séquentiels, annulation, impression / PDF), demandes de facture des clients, rapport complet et exports CSV, réglages société, TVA et hypothèses de coût ; Ask me répond aux questions LTV, CAC, marge, TVA et facture (01/12/2026, #25).
 - Site : page de demande de facture fiscale (invoice.html), liée en pied de chaque page (01/12/2026, #25).
 - Tableau de bord : un lien qui ouvre directement une page (#shopify, #doctors, #analytics) ouvre bien cette page (01/12/2026, #25).
+- Espace famille et espace médecin : onglet Photos (album privé par enfant, photos réduites avant l'envoi, légendes et dates) et une photo de profil pour chaque enfant, affichée partout où l'enfant apparaît (02/12/2026, #32).
 - Espace médecin : espace de consultation avec choix multiples, phrases en un clic, dictée, notes vocales avec transcription automatique (stockage privé), percentiles en direct et prochaine visite en un clic ; plusieurs allergies ou pathologies ajoutées à la fois (02/12/2026, #31).
 - Site, Contact : en-tête photo de la boutique en ligne avec boutons WhatsApp et Appeler, texte plus chaleureux et une rangée de photos de plats (02/12/2026, #31).
 - Espace famille et espace médecin refaits dans le design de la démo de l'Espace famille, avec un vrai dossier clinique : courbes de croissance OMS (poids, taille, périmètre crânien, IMC) avec percentiles, z-scores et âge corrigé pour les prématurés, allergies / intolérances / pathologies / traitements structurés depuis des listes de choix (éléments propres au médecin conservés), visites planifiées et enregistrées avec constantes et notes SOAP et fichiers calendrier, calendrier vaccinal suggéré, étapes du développement, données de naissance, résumé imprimable ; tableau de bord médecin avec visites du jour, des 7 prochains jours, vaccins en retard et liste de patients avec recherche (02/12/2026, #30).

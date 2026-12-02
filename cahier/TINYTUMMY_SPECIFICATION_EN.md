@@ -307,6 +307,11 @@ per child (pink for a girl, blue for a boy), pill tabs and figure cards.
 - **Allergies and the kitchen**: the active allergies and intolerances form
   the child's allergy list used for every meal (server rule); each change is
   kept with who made it and when.
+- **Photos**: a private album per child (*Photos* tab) and a profile
+  picture (tap the child's photo in the hero, or *Use as profile picture*).
+  Photos are resized in the browser before upload, dated and captioned; the
+  parent and the child's doctors see them (useful to show a rash or a
+  reaction), stored in the private bucket `care-photos`.
 - **Print summary**: a one-page record (details, allergies, conditions,
   medications, growth with percentiles, vaccines, visits, notes) to print or
   save as PDF.
@@ -787,6 +792,7 @@ they are saved on the server, so every computer sees the same ones.
 - Dashboard: Analytics page (Money) — overview with charts, LTV & CAC with monthly marketing spend, costing from the linked recipes and monthly P&L with operating costs, VAT by month with input VAT, tax invoices (sequential numbers, void, print / PDF), customer invoice requests, full report and CSV exports, settings for company details, VAT and cost assumptions; Ask me answers LTV, CAC, margin, VAT and invoice questions (01/12/2026, #25).
 - Website: Tax invoice request page (invoice.html), linked in every footer (01/12/2026, #25).
 - Dashboard: a link that opens a page directly (#shopify, #doctors, #analytics) now opens that page (01/12/2026, #25).
+- Family portal and doctor space: Photos tab (private album per child, resized before upload, captions and dates) and a profile picture for each child shown everywhere the child appears (02/12/2026, #32).
 - Doctor space: consultation workspace with multiple choice, one-tap phrases, dictation, voice notes with automatic transcription (private storage), live percentiles and one-tap next visit; several allergies or conditions added at once (02/12/2026, #31).
 - Website, Contact: photo header from the online store with WhatsApp and Call buttons, warmer wording and a row of dish photos (02/12/2026, #31).
 - Family portal and doctor space rebuilt in the Family Portal demo design, with a full clinical record: WHO growth charts (weight, height, head, BMI) with percentiles and z-scores and corrected age for prematurity, structured allergies / intolerances / conditions / medications from pick-lists (a doctor's own items kept), visits scheduled and recorded with vitals and SOAP notes plus calendar files, suggested vaccine schedule, development milestones, birth details, printable summary; doctor dashboard with today's visits, the next 7 days, overdue vaccines and a searchable patient list (02/12/2026, #30).
