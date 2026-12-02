@@ -240,8 +240,10 @@ checklist ISO, programmes, livreurs) est présente.
 - **Comptes** (`family.html` pour les parents, `doctor.html` pour les
   médecins) : email et mot de passe, avec un lien de réinitialisation par
   email, ou *Continuer avec Google* (connexion et création du compte en une
-  étape ; un nouveau parent est invité à ajouter un numéro de mobile, un
-  nouveau médecin remplit sa fiche). Chacun travaille depuis n'importe quel appareil ; les données sont
+  étape ; un nouveau médecin remplit sa fiche). Les coordonnées vides d'un
+  parent sont remplies automatiquement : le nom depuis Google, le mobile et la
+  zone depuis sa propre fiche client de la boutique en ligne (selon son email
+  confirmé) ; ce que le parent a saisi n'est jamais remplacé. Chacun travaille depuis n'importe quel appareil ; les données sont
   conservées sur le serveur (Supabase), pas dans le navigateur.
 - **Les parents** ajoutent chaque enfant (nom, date de naissance, sexe,
   allergies, problèmes de santé, remarques) et ne voient que leurs enfants.
@@ -799,6 +801,7 @@ le serveur, donc chaque ordinateur voit les mêmes.
 - Tableau de bord : page Analytique (Finances) — vue d'ensemble avec graphiques, LTV & CAC avec dépenses marketing mensuelles, coûts à partir des recettes liées et compte de résultat mensuel avec charges d'exploitation, TVA par mois avec TVA sur achats, factures fiscales (numéros séquentiels, annulation, impression / PDF), demandes de facture des clients, rapport complet et exports CSV, réglages société, TVA et hypothèses de coût ; Ask me répond aux questions LTV, CAC, marge, TVA et facture (01/12/2026, #25).
 - Site : page de demande de facture fiscale (invoice.html), liée en pied de chaque page (01/12/2026, #25).
 - Tableau de bord : un lien qui ouvre directement une page (#shopify, #doctors, #analytics) ouvre bien cette page (01/12/2026, #25).
+- Espace famille : nom, mobile et zone vides remplis automatiquement depuis Google et depuis la fiche client Shopify du parent (email confirmé uniquement) (02/12/2026, #29).
 - Site : pages Politique de confidentialité (privacy.html) et Conditions d'utilisation (terms.html), liées en pied de chaque page et sur les écrans de création de compte ; nécessaires pour la connexion Google (02/12/2026, #28).
 - Espace famille et page médecins : connexion ou création du compte avec Google (Continuer avec Google / S'inscrire avec Google) ; un nouveau parent est invité à ajouter un numéro de mobile ; messages clairs si la connexion Google est annulée ou pas encore activée (02/12/2026, #27).
 - Site, Comment ça marche : en-tête photo de la boutique en ligne, une photo au-dessus de chacune des trois étapes, une rangée de photos de plats, un texte plus chaleureux et un bouton Commander sur WhatsApp (02/12/2026, #26).

@@ -185,8 +185,38 @@
       if (ins.error) { APP.innerHTML = '<div class="care-card"><p class="care-err">' + esc(ins.error.message) + '</p></div>'; return; }
       p = ins;
     }
-    S.me = p.data;
+    S.me = await fillProfile(p.data, meta);
     await loadKids(); route();
+  }
+  /* Fill empty details automatically: the name from Google, the mobile and area from the person's own
+     customer record in the Shopify store (matched by their confirmed email, server function
+     tt_my_store_contact). Only empty fields are filled; nothing the parent typed is overwritten. */
+  function areaFrom(city, address) {
+    var t = (String(city || '') + ' ' + String(address || '')).toLowerCase();
+    if (!t.trim()) return '';
+    var hit = AREAS.filter(function (a) { return t.indexOf(a[0].toLowerCase()) >= 0; })[0];
+    return hit ? hit[0] : '';
+  }
+  async function fillProfile(me, meta) {
+    if (!me || (me.full_name && me.phone && me.area)) return me;
+    var up = {};
+    var gName = meta.full_name || meta.name || '';
+    if (!me.full_name && gName) up.full_name = gName;
+    if (!me.phone || !me.area || !(me.full_name || up.full_name)) {
+      try {
+        var c = await sb.rpc('tt_my_store_contact');
+        var row = c.data && c.data[0];
+        if (row) {
+          if (!me.full_name && !up.full_name && row.full_name) up.full_name = row.full_name;
+          if (!me.phone && row.phone) up.phone = row.phone;
+          var ar = areaFrom(row.city, row.address);
+          if (!me.area && ar) up.area = ar;
+        }
+      } catch (e) {}
+    }
+    if (!Object.keys(up).length) return me;
+    var r = await sb.from('tt_parents').update(up).eq('user_id', S.user.id).select().single();
+    return r.error ? Object.assign({}, me, up) : r.data;
   }
   async function loadKids() {
     var k = await sb.from('tt_kids').select('*').eq('parent_id', S.user.id).order('created_at');

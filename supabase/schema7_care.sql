@@ -280,3 +280,21 @@ create policy "vaccines delete own" on public.tt_kid_vaccines for delete to auth
 
 drop policy if exists "allergy log read" on public.tt_kid_allergy_log;
 create policy "allergy log read" on public.tt_kid_allergy_log for select to authenticated using (tt_is_parent_of(kid_id) or tt_is_doctor_of(kid_id));
+
+-- The signed-in person's own contact details from the Shopify store (matched by their confirmed
+-- email), used by family.html to fill an empty profile (name, mobile, area). Returns nothing for
+-- anyone else's email; not callable without signing in. (Applied 02/12/2026.)
+create or replace function public.tt_my_store_contact()
+returns table (full_name text, phone text, city text, address text)
+language sql stable security definer set search_path = public as $$
+  select c.name, c.phone, c.city, c.address
+  from tt_shopify_customers c
+  join auth.users u on u.id = auth.uid()
+  where u.email_confirmed_at is not null
+    and u.email is not null
+    and lower(c.email) = lower(u.email)
+  order by c.orders_count desc nulls last, c.shopify_updated_at desc
+  limit 1
+$$;
+revoke all on function public.tt_my_store_contact() from public, anon;
+grant execute on function public.tt_my_store_contact() to authenticated;
