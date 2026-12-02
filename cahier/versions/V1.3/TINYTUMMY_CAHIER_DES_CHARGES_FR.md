@@ -239,7 +239,9 @@ checklist ISO, programmes, livreurs) est présente.
 
 - **Comptes** (`family.html` pour les parents, `doctor.html` pour les
   médecins) : email et mot de passe, avec un lien de réinitialisation par
-  email. Chacun travaille depuis n'importe quel appareil ; les données sont
+  email, ou *Continuer avec Google* (connexion et création du compte en une
+  étape ; un nouveau parent est invité à ajouter un numéro de mobile, un
+  nouveau médecin remplit sa fiche). Chacun travaille depuis n'importe quel appareil ; les données sont
   conservées sur le serveur (Supabase), pas dans le navigateur.
 - **Les parents** ajoutent chaque enfant (nom, date de naissance, sexe,
   allergies, problèmes de santé, remarques) et ne voient que leurs enfants.
@@ -797,6 +799,7 @@ le serveur, donc chaque ordinateur voit les mêmes.
 - Tableau de bord : page Analytique (Finances) — vue d'ensemble avec graphiques, LTV & CAC avec dépenses marketing mensuelles, coûts à partir des recettes liées et compte de résultat mensuel avec charges d'exploitation, TVA par mois avec TVA sur achats, factures fiscales (numéros séquentiels, annulation, impression / PDF), demandes de facture des clients, rapport complet et exports CSV, réglages société, TVA et hypothèses de coût ; Ask me répond aux questions LTV, CAC, marge, TVA et facture (01/12/2026, #25).
 - Site : page de demande de facture fiscale (invoice.html), liée en pied de chaque page (01/12/2026, #25).
 - Tableau de bord : un lien qui ouvre directement une page (#shopify, #doctors, #analytics) ouvre bien cette page (01/12/2026, #25).
+- Espace famille et page médecins : connexion ou création du compte avec Google (Continuer avec Google / S'inscrire avec Google) ; un nouveau parent est invité à ajouter un numéro de mobile ; messages clairs si la connexion Google est annulée ou pas encore activée (02/12/2026, #27).
 - Site, Comment ça marche : en-tête photo de la boutique en ligne, une photo au-dessus de chacune des trois étapes, une rangée de photos de plats, un texte plus chaleureux et un bouton Commander sur WhatsApp (02/12/2026, #26).
 - Site, Pourquoi nous : en-tête photo avec la couverture « why moms trust us » de la boutique en ligne, une introduction plus chaleureuse, un bouton Shark Tank et une rangée de photos de plats (01/12/2026, #23).
 - Site, Accueil : image principale reprise de la photo du site de la boutique en ligne et bandeau photo « From our kitchen » des plats mis en avant par la boutique (01/12/2026, #22).

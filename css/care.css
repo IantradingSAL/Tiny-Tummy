@@ -84,3 +84,11 @@
 .care-dlg h2 { color: var(--brand); font-size: 1.2rem; margin-bottom: 12px; }
 .care-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--brand); color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 600; z-index: 300; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .care-who { display: flex; align-items: center; gap: 10px; font-size: .9rem; color: var(--soft); }
+
+/* Google sign-in */
+.care-btn.care-google { width: 100%; background: #fff; color: #1f1f1f; border: 1px solid #cfd8de; gap: 10px; padding: 11px 16px; }
+.care-btn.care-google:hover { filter: none; background: #f7f9fa; }
+.care-or { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--soft); font-size: .82rem; }
+.care-or::before, .care-or::after { content: ''; flex: 1; height: 1px; background: #e3e7ea; }
+.care-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 16px; background: #f4faee; border-color: #d6e8c3; }
+.care-nudge .care-muted { flex: 1; min-width: 200px; }
