@@ -315,6 +315,17 @@ un garçon), onglets en pastilles et cartes de chiffres.
   sa propre liste (*Mes listes*), affichée en premier la fois suivante.
   Chaque entrée a une sévérité, une réaction, des détails ou une posologie,
   une date de début, et peut être marquée résolue.
+- **Espace de consultation** (*Enregistrer une visite*) : plein écran,
+  sections numérotées, allergies, traitements, dernière croissance et dernière
+  visite de l'enfant à côté ; types de visite, plaintes et diagnostics à choix
+  multiples (pastilles, plus *Autre*, gardé dans la liste du médecin) ; phrases
+  en un clic pour l'examen et la conduite à tenir ; *Dicter* sur chaque zone de
+  texte (voix vers texte en anglais, français ou arabe, dans Chrome, Edge ou
+  Safari) ; notes vocales enregistrées, conservées en privé (seuls les
+  médecins de l'enfant peuvent les écouter) et transcrites dans la section
+  choisie ; percentiles OMS et alerte fièvre en direct pendant la saisie des
+  constantes ; prochaine visite en un clic. Allergies, pathologies et
+  traitements peuvent être ajoutés à plusieurs à la fois.
 - **Visites** : le médecin planifie une visite (date, heure, durée, type,
   motif) et l'enregistre (constantes : poids, taille, périmètre crânien,
   température, fréquences cardiaque et respiratoire, saturation ; plainte,
@@ -866,6 +877,8 @@ le serveur, donc chaque ordinateur voit les mêmes.
 - Tableau de bord : page Analytique (Finances) — vue d'ensemble avec graphiques, LTV & CAC avec dépenses marketing mensuelles, coûts à partir des recettes liées et compte de résultat mensuel avec charges d'exploitation, TVA par mois avec TVA sur achats, factures fiscales (numéros séquentiels, annulation, impression / PDF), demandes de facture des clients, rapport complet et exports CSV, réglages société, TVA et hypothèses de coût ; Ask me répond aux questions LTV, CAC, marge, TVA et facture (01/12/2026, #25).
 - Site : page de demande de facture fiscale (invoice.html), liée en pied de chaque page (01/12/2026, #25).
 - Tableau de bord : un lien qui ouvre directement une page (#shopify, #doctors, #analytics) ouvre bien cette page (01/12/2026, #25).
+- Espace médecin : espace de consultation avec choix multiples, phrases en un clic, dictée, notes vocales avec transcription automatique (stockage privé), percentiles en direct et prochaine visite en un clic ; plusieurs allergies ou pathologies ajoutées à la fois (02/12/2026, #31).
+- Site, Contact : en-tête photo de la boutique en ligne avec boutons WhatsApp et Appeler, texte plus chaleureux et une rangée de photos de plats (02/12/2026, #31).
 - Espace famille et espace médecin refaits dans le design de la démo de l'Espace famille, avec un vrai dossier clinique : courbes de croissance OMS (poids, taille, périmètre crânien, IMC) avec percentiles, z-scores et âge corrigé pour les prématurés, allergies / intolérances / pathologies / traitements structurés depuis des listes de choix (éléments propres au médecin conservés), visites planifiées et enregistrées avec constantes et notes SOAP et fichiers calendrier, calendrier vaccinal suggéré, étapes du développement, données de naissance, résumé imprimable ; tableau de bord médecin avec visites du jour, des 7 prochains jours, vaccins en retard et liste de patients avec recherche (02/12/2026, #30).
 - Espace famille : nom, mobile et zone vides remplis automatiquement depuis Google et depuis la fiche client Shopify du parent (email confirmé uniquement) (02/12/2026, #29).
 - Site : pages Politique de confidentialité (privacy.html) et Conditions d'utilisation (terms.html), liées en pied de chaque page et sur les écrans de création de compte ; nécessaires pour la connexion Google (02/12/2026, #28).

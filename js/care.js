@@ -55,6 +55,7 @@
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>',
     bowl: '<path d="M2 12h20a10 10 0 0 1-20 0zM7 12a5 5 0 0 1 10 0"/>'
   };
   function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || IC.info) + '</svg>'; }
@@ -144,6 +145,7 @@
     diagnosis: ['Healthy, normal growth and development', 'Upper respiratory tract infection', 'Acute otitis media', 'Gastroenteritis', 'Bronchiolitis', 'Viral fever', 'Teething', 'Diaper dermatitis', 'Oral thrush', 'Conjunctivitis', 'Constipation', 'Reflux', 'Eczema flare', 'Food allergy reaction', 'Iron-deficiency anaemia', 'Faltering growth']
   };
   var KIND_LABEL = { allergy: 'Allergy', intolerance: 'Intolerance', condition: 'Condition', medication: 'Medication' };
+  var PLURAL = { allergy: 'Allergies', intolerance: 'Intolerances', condition: 'Conditions', medication: 'Medications' };
   var KIND_ICON = { allergy: 'alert', intolerance: 'bowl', condition: 'heart', medication: 'pill' };
   function listOf(key) {
     var mine = (DR && S.me && S.me.lists && S.me.lists[key]) || [];
@@ -362,6 +364,7 @@
     var r = await Promise.all([q('tt_kid_notes', 'created_at'), q('tt_kid_growth', 'measured_on'), q('tt_kid_vaccines', 'due_on', true), q('tt_kid_conditions', 'created_at'),
       q('tt_kid_visits', 'scheduled_at'), q('tt_kid_milestones', 'achieved_on'), q('tt_kid_allergy_log', 'created_at')]);
     var R = { notes: r[0].data || [], growth: r[1].data || [], vaccines: r[2].data || [], conditions: r[3].data || [], visits: r[4].data || [], milestones: r[5].data || [], allergyLog: r[6].data || [] };
+    if (DR) { var vr = await sb.from('tt_kid_voice').select('*').eq('kid_id', id).order('created_at', { ascending: false }); R.voices = vr.data || []; } else R.voices = [];
     R.growth.sort(function (a, b) { return a.measured_on < b.measured_on ? 1 : a.measured_on > b.measured_on ? -1 : (a.created_at < b.created_at ? 1 : -1); });
     return R;
   }
@@ -507,7 +510,8 @@
       '<div class="care-acts">' + (v.status === 'scheduled' ? '<button class="btn o s" onclick="ttIcs(\'' + v.id + '\')">' + ic('calplus') + ' Calendar</button>' : '') +
       (mine ? (v.status === 'scheduled' ? '<button class="btn g s" onclick="ttVisit(\'' + v.id + '\',1)">' + ic('steth') + ' Record visit</button>' : '<button class="btn o s" onclick="ttVisit(\'' + v.id + '\',1)">' + ic('edit') + ' Edit</button>') +
         (v.status === 'scheduled' ? '<button class="btn o s" onclick="ttVisit(\'' + v.id + '\')">Reschedule</button><button class="ib" title="Cancel" onclick="ttVisitStatus(\'' + v.id + '\',\'cancelled\')">' + ic('x') + '</button>' : '') : '') + '</div></div>' +
-      (rows.length ? '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' : '') + '</div>';
+      (rows.length ? '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' : '') +
+      (DR ? ((S.rec && S.rec.voices) || []).filter(function (n) { return n.visit_id === v.id; }).map(function (n) { return '<div class="vn"><button type="button" class="btn o s" onclick="ttVoicePlay(\'' + js(n.path) + '\',this)">' + ic('mic') + ' Play ' + n.duration_s + ' s</button><div><small>' + esc(n.transcript || 'No transcript') + '</small></div></div>'; }).join('') : '') + '</div>';
   }
   function tabVisits(k, R) {
     var up = R.visits.filter(function (v) { return v.status === 'scheduled'; }).sort(function (a, b) { return a.scheduled_at < b.scheduled_at ? -1 : 1; }), past = R.visits.filter(function (v) { return v.status !== 'scheduled'; });
@@ -743,21 +747,37 @@
   /* ════════ actions on a record (the database checks who may do what) ════════ */
   window.ttCond = function (kind, id) {
     var c = id ? S.rec.conditions.filter(function (x) { return x.id === id; })[0] : { kind: kind, name: '', severity: '', reaction: '', detail: '', since: '' };
-    var sevs = kind === 'allergy' || kind === 'intolerance' || kind === 'condition';
-    dlg('<h2>' + ic(KIND_ICON[kind]) + ' ' + (id ? 'Edit' : 'Add') + ' ' + KIND_LABEL[kind].toLowerCase() + '</h2><form class="frm" onsubmit="return ttSaveCond(event,\'' + kind + '\',\'' + (id || '') + '\')">' +
-      '<label>' + KIND_LABEL[kind] + combo('c-name', kind, c.name, 'Choose from the list…') + '</label>' +
-      (sevs ? '<div class="row"><label>Severity<select id="c-sev"><option value="">—</option>' + ['mild', 'moderate', 'severe'].map(function (s) { return '<option' + (c.severity === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label><label>Since<input id="c-since" type="date" max="' + today() + '" value="' + attr(c.since || '') + '"></label></div>' : '<label>Since<input id="c-since" type="date" max="' + today() + '" value="' + attr(c.since || '') + '"></label>') +
-      (kind === 'allergy' || kind === 'intolerance' ? '<label>Reaction' + combo('c-react', 'reaction', c.reaction, 'Choose the reaction…') + '</label>' : '') +
-      '<label>' + (kind === 'medication' ? 'Dose and frequency' : 'Details') + '<input id="c-detail" value="' + attr(c.detail) + '" placeholder="' + (kind === 'medication' ? 'e.g. 400 IU once a day' : kind === 'allergy' ? 'e.g. confirmed by skin prick test; carry epinephrine' : 'Details') + '"></label>' +
-      '<p class="muted">' + (kind === 'allergy' || kind === 'intolerance' ? 'Active allergies and intolerances go straight to the Tiny Tummy kitchen, which keeps them out of every meal. ' : '') + 'Recorded with your name and the date.</p>' +
-      '<div class="care-acts"><button class="btn p" type="submit">' + ic('check') + ' Save</button><button class="btn o" type="button" onclick="ttCareClose()">Cancel</button></div></form>');
+    var sevs = kind === 'allergy' || kind === 'intolerance' || kind === 'condition', react = kind === 'allergy' || kind === 'intolerance';
+    var have = S.rec.conditions.filter(function (x) { return x.kind === kind && x.status === 'active'; }).map(function (x) { return x.name; });
+    var L = listOf(kind), opts = L.mine.concat(L.base).filter(function (x) { return have.indexOf(x) < 0; });
+    var nameBlk = id ? '<label>' + KIND_LABEL[kind] + combo('c-name', kind, c.name, 'Choose from the list…') + '</label>'
+      : '<div class="fld"><div class="fh"><label>' + PLURAL[kind] + '</label><span class="hint">tap one or more · type another below</span></div>' + chipSel('c-names', opts, [], true) + '</div>';
+    var reactBlk = react ? (id ? '<label>Reaction' + combo('c-react', 'reaction', c.reaction, 'Choose the reaction…') + '</label>'
+      : '<div class="fld"><div class="fh"><label>Reaction</label><span class="hint">one or more</span></div>' + chipSel('c-reacts', listOf('reaction').mine.concat(listOf('reaction').base), [], true) + '</div>') : '';
+    dlg('<h2>' + ic(KIND_ICON[kind]) + ' ' + (id ? 'Edit ' + KIND_LABEL[kind].toLowerCase() : 'Add ' + PLURAL[kind].toLowerCase()) + '</h2><form class="frm" onsubmit="return ttSaveCond(event,\'' + kind + '\',\'' + (id || '') + '\')">' + nameBlk +
+      (sevs ? '<div class="row"><div class="fld"><div class="fh"><label>Severity</label></div><div class="seg" id="c-sevseg">' + [['', '—'], ['mild', 'Mild'], ['moderate', 'Moderate'], ['severe', 'Severe']].map(function (o) { return '<button type="button" class="' + ((c.severity || '') === o[0] ? 'on' : '') + '" data-v="' + o[0] + '" onclick="ttNextPick(this)">' + o[1] + '</button>'; }).join('') + '</div></div><label>Since<input id="c-since" type="date" max="' + today() + '" value="' + attr(c.since || '') + '"></label></div>' : '<label>Since<input id="c-since" type="date" max="' + today() + '" value="' + attr(c.since || '') + '"></label>') +
+      reactBlk + '<div class="fld"><div class="fh"><label for="c-detail">' + (kind === 'medication' ? 'Dose and frequency' : 'Details') + '</label>' + micBtn('c-detail') + '</div><input id="c-detail" value="' + attr(c.detail) + '" placeholder="' + (kind === 'medication' ? 'e.g. 400 IU once a day' : kind === 'allergy' ? 'e.g. confirmed by skin prick test; carry epinephrine' : 'Details') + '"></div>' +
+      '<p class="muted">' + (react ? 'Active allergies and intolerances go straight to the Tiny Tummy kitchen, which keeps them out of every meal. ' : '') + 'Recorded with your name and the date.' + (DR && !id ? ' New items you type are kept in your pick-list.' : '') + '</p>' +
+      '<div class="care-acts"><button class="btn p" type="submit">' + ic('check') + ' Save</button><button class="btn o" type="button" onclick="ttCareClose()">Cancel</button></div></form>', !id);
   };
   window.ttSaveCond = async function (e, kind, id) {
-    e.preventDefault(); var name = comboVal('c-name'); if (!name) { toast('Choose or type a name'); return false; }
-    var row = { kind: kind, name: name, severity: val('c-sev'), since: val('c-since') || null, reaction: document.getElementById('c-react') ? comboVal('c-react') : '', detail: val('c-detail') };
-    await keepNew('c-name', kind); if (document.getElementById('c-react')) await keepNew('c-react', 'reaction');
-    var r = id ? await sb.from('tt_kid_conditions').update(row).eq('id', id) : await sb.from('tt_kid_conditions').insert(Object.assign({ kid_id: S.kidRow.id }, row));
-    if (r.error) { toast(r.error.message); return false; }
+    e.preventDefault(); stopDictation();
+    var sb2 = document.querySelector('#c-sevseg button.on'), sev = sb2 ? sb2.dataset.v : '';
+    var base = { kind: kind, severity: sev, since: val('c-since') || null, detail: val('c-detail') };
+    if (id) {
+      var name = comboVal('c-name'); if (!name) { toast('Choose or type a name'); return false; }
+      await keepNew('c-name', kind); if (document.getElementById('c-react')) await keepNew('c-react', 'reaction');
+      var r = await sb.from('tt_kid_conditions').update(Object.assign({ name: name, reaction: document.getElementById('c-react') ? comboVal('c-react') : '' }, base)).eq('id', id);
+      if (r.error) { toast(r.error.message); return false; }
+    } else {
+      var names = chipVals('c-names'); if (!names.length) { toast('Tap at least one item'); return false; }
+      var reaction = document.getElementById('c-reacts') ? chipVals('c-reacts').join(', ') : '';
+      var r2 = await sb.from('tt_kid_conditions').insert(names.map(function (n) { return Object.assign({ kid_id: S.kidRow.id, name: n, reaction: reaction }, base); }));
+      if (r2.error) { toast(r2.error.message); return false; }
+      if (DR) { var Ls = Object.assign({}, S.me.lists || {}), ch = false;
+        [[kind, chipNew('c-names')], ['reaction', document.getElementById('c-reacts') ? chipNew('c-reacts') : []]].forEach(function (p) { p[1].forEach(function (x) { Ls[p[0]] = Ls[p[0]] || []; if (Ls[p[0]].indexOf(x) < 0) { Ls[p[0]].push(x); ch = true; } }); });
+        if (ch) { var lr = await sb.from('tt_doctors').update({ lists: Ls }).eq('user_id', S.user.id).select('lists').single(); if (!lr.error) S.me.lists = lr.data.lists; } }
+    }
     closeDlg(); toast('Saved'); await refreshKid(); return false;
   };
   window.ttCondStatus = function (id, st) { sb.from('tt_kid_conditions').update({ status: st }).eq('id', id).then(async function (r) { if (r.error) return toast(r.error.message); toast(st === 'resolved' ? 'Marked resolved' : 'Active again'); await refreshKid(); }); };
@@ -805,41 +825,179 @@
     q.then(async function (r) { if (r.error) return toast(r.error.message); toast(on ? 'Milestone reached!' : 'Removed'); await refreshKid(); });
   };
 
-  /* visits: schedule (date, time, kind, reason) or record (vitals + SOAP notes) */
-  window.ttVisit = function (id, record) {
-    var v = id ? S.rec.visits.filter(function (x) { return x.id === id; })[0] : null, now = new Date();
-    var at = v ? new Date(v.scheduled_at) : record ? now : (function () { var d = addDays(now, 7); d.setHours(10, 0, 0, 0); return d; })();
-    var vt = (v && v.vitals) || {}, d8 = iso(at), t5 = ('0' + at.getHours()).slice(-2) + ':' + ('0' + at.getMinutes()).slice(-2);
-    var sched = '<div class="row3"><label>Date<input id="vs-d" type="date" value="' + d8 + '" required></label><label>Time<input id="vs-t" type="time" value="' + t5 + '" step="300" required></label><label>Duration<select id="vs-len">' + [10, 15, 20, 30, 45, 60].map(function (m) { return '<option value="' + m + '"' + ((v ? v.duration_min : 20) === m ? ' selected' : '') + '>' + m + ' min</option>'; }).join('') + '</select></label></div>' +
-      '<div class="row"><label>Type of visit' + combo('vs-kind', 'visit', v ? v.kind : (record ? 'Well-baby check-up' : 'Follow-up'), 'Choose…') + '</label><label>Reason<input id="vs-reason" value="' + attr(v ? v.reason : '') + '" placeholder="e.g. 9-month check-up, review of reflux"></label></div>';
-    var rec = record ? '<fieldset><legend>Vitals and measurements</legend><div class="row4"><label>Weight (kg)<input id="vs-w" type="number" step="0.01" value="' + attr(vt.weight_kg || '') + '"></label><label>Length / height (cm)<input id="vs-h" type="number" step="0.1" value="' + attr(vt.height_cm || '') + '"></label><label>Head (cm)<input id="vs-c" type="number" step="0.1" value="' + attr(vt.head_cm || '') + '"></label><label>Temperature (°C)<input id="vs-temp" type="number" step="0.1" value="' + attr(vt.temp_c || '') + '"></label></div>' +
-      '<div class="row3"><label>Heart rate (/min)<input id="vs-hr" type="number" value="' + attr(vt.hr || '') + '"></label><label>Resp. rate (/min)<input id="vs-rr" type="number" value="' + attr(vt.rr || '') + '"></label><label>SpO₂ (%)<input id="vs-spo2" type="number" value="' + attr(vt.spo2 || '') + '"></label></div><span class="hint">Weight, length and head are also added to the growth chart.</span></fieldset>' +
-      '<fieldset><legend>Consultation</legend><label>Complaint / history<textarea id="vs-comp" placeholder="Subjective: what the parent reports">' + esc(v ? v.complaint : '') + '</textarea></label><label>Examination<textarea id="vs-find" placeholder="Objective: findings">' + esc(v ? v.findings : '') + '</textarea></label>' +
-      '<label>Diagnosis / assessment' + combo('vs-diag', 'diagnosis', v ? v.diagnosis : '', 'Choose or type…') + '</label><label>Plan and advice for the family<textarea id="vs-plan" placeholder="Treatment, feeding advice, follow-up">' + esc(v ? v.plan : '') + '</textarea></label></fieldset>' +
-      '<label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="vs-next" style="width:auto"> Schedule the next visit after saving</label>' : '';
-    dlg('<h2>' + ic(record ? 'steth' : 'calplus') + ' ' + (record ? (v && v.status === 'done' ? 'Edit visit' : 'Record a visit') : v ? 'Reschedule visit' : 'Schedule a visit') + ' — ' + esc(S.kidRow.first_name) + '</h2><form class="frm" onsubmit="return ttSaveVisit(event,\'' + (id || '') + '\',' + (record ? 1 : 0) + ')">' + sched + rec +
-      '<div class="care-acts"><button class="btn p" type="submit">' + ic('check') + ' ' + (record ? 'Save the visit' : 'Schedule') + '</button><button class="btn o" type="button" onclick="ttCareClose()">Cancel</button></div><p class="muted">' + (record ? 'The family sees the reason, diagnosis and plan on the child\'s profile.' : 'The family sees the visit on the child\'s profile and can add it to their calendar.') + '</p></form>', !!record);
+  /* ════════ visits: schedule, and the consultation workspace ════════
+     Multiple choice (chips) for visit type, complaints and diagnoses; one-tap phrases for the
+     examination and the plan; dictation into any text box (browser speech recognition); voice
+     notes recorded, kept privately (bucket care-voice) and transcribed into the chosen section;
+     live WHO percentiles on the measurements; next visit in one tap. */
+  var COMPLAINTS = ['Routine check-up', 'Fever', 'Cough', 'Runny / blocked nose', 'Breathing difficulty', 'Wheezing', 'Ear pain', 'Sore throat', 'Vomiting', 'Diarrhoea', 'Constipation', 'Reflux / spitting up', 'Abdominal pain', 'Colic / crying', 'Poor feeding', 'Poor weight gain', 'Rash', 'Eczema', 'Teething', 'Sleep problems', 'Food reaction', 'Vaccination'];
+  var EXAM = ['General: well, alert, active, well hydrated', 'ENT: ears and throat normal', 'ENT: red ear drum', 'ENT: red throat', 'Chest: clear, no distress', 'Chest: wheeze', 'Heart: normal sounds, no murmur', 'Abdomen: soft, non-tender, no mass', 'Skin: no rash', 'Skin: dry eczematous patches', 'Fontanelle: soft, normal', 'Hips: stable, symmetric', 'Neuro: normal tone and reflexes', 'Development: appropriate for age'];
+  var PLAN = ['Continue current feeding', 'Introduce iron-rich foods', 'Vitamin D 400 IU once a day', 'Plenty of fluids, small frequent feeds', 'Oral rehydration solution after each loose stool', 'Saline nose drops and gentle suction', 'Paracetamol 15 mg/kg every 6 hours if needed (max 4 doses a day)', 'Ibuprofen 10 mg/kg every 8 hours if needed (from 6 months)', 'Emollient twice a day', 'Avoid the allergen strictly; read labels', 'Call or come back if fever lasts more than 3 days, breathing is difficult or the child is drowsy', 'Next routine check-up as scheduled'];
+  var SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var LANGS = [['en-GB', 'English'], ['fr-FR', 'Français'], ['ar-LB', 'العربية']];
+  function chipSel(id, items, selected, other) {
+    selected = selected || [];
+    var all = items.slice(); selected.forEach(function (s) { if (all.indexOf(s) < 0) all.push(s); });
+    return '<div class="chipsel" id="' + id + '">' + all.map(function (x) { return '<button type="button" class="' + (selected.indexOf(x) >= 0 ? 'on' : '') + '" onclick="this.classList.toggle(\'on\')">' + esc(x) + '</button>'; }).join('') +
+      (other ? '<span class="chipadd"><input placeholder="Other…" onkeydown="if(event.key===\'Enter\'){event.preventDefault();ttChipAdd(\'' + id + '\',this)}"><button type="button" class="ib" title="Add" onclick="ttChipAdd(\'' + id + '\',this.previousElementSibling)">' + ic('plus') + '</button></span>' : '') + '</div>';
+  }
+  window.ttChipAdd = function (id, inp) {
+    var v = String(inp.value || '').trim(); if (!v) return;
+    var box = document.getElementById(id), b = document.createElement('button'); b.type = 'button'; b.className = 'on new'; b.textContent = v; b.onclick = function () { b.classList.toggle('on'); };
+    box.insertBefore(b, box.querySelector('.chipadd')); inp.value = '';
   };
+  function chipVals(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' > button.on'), function (b) { return b.textContent; }); }
+  function chipNew(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' > button.on.new'), function (b) { return b.textContent; }); }
+  function phrases(target, list) { return '<div class="phr">' + list.map(function (x) { return '<button type="button" onclick="ttPhrase(\'' + target + '\',\'' + js(x) + '\')">+ ' + esc(x) + '</button>'; }).join('') + '</div>'; }
+  window.ttPhrase = function (target, text) { var t = document.getElementById(target); if (!t) return; t.value = (t.value.trim() ? t.value.replace(/\s+$/, '') + '\n' : '') + text; t.focus(); };
+  function micBtn(target) { return SPEECH ? '<button type="button" class="mic" title="Dictate" onclick="ttDictate(\'' + target + '\',this)">' + ic('mic') + '<span>Dictate</span></button>' : ''; }
+  function area(id, label, value, ph, extra) { return '<div class="fld"><div class="fh"><label for="' + id + '">' + label + '</label>' + micBtn(id) + '</div><textarea id="' + id + '" placeholder="' + attr(ph) + '">' + esc(value || '') + '</textarea>' + (extra || '') + '</div>'; }
+
+  /* dictation: speech → text, appended where the doctor chose */
+  var REC = null;
+  function speechLang() { var s = document.getElementById('cw-lang'); return s ? s.value : 'en-GB'; }
+  function stopDictation() { if (REC) { try { REC.r.stop(); } catch (e) {} if (REC.btn) REC.btn.classList.remove('live'); REC = null; } }
+  window.ttDictate = function (target, btn) {
+    if (REC && REC.btn === btn) return stopDictation();
+    stopDictation(); if (!SPEECH) return toast('Dictation needs Chrome, Edge or Safari');
+    var r = new SPEECH(), t = document.getElementById(target), base = t.value.replace(/\s+$/, '');
+    r.lang = speechLang(); r.continuous = true; r.interimResults = true;
+    r.onresult = function (e) { var fin = '', tmp = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else tmp += e.results[i][0].transcript; } t.value = (base ? base + (base.slice(-1) === '\n' ? '' : ' ') : '') + fin + tmp; };
+    r.onerror = function (e) { if (e.error === 'not-allowed') toast('Allow the microphone to dictate'); stopDictation(); };
+    r.onend = function () { if (REC && REC.r === r) stopDictation(); };
+    REC = { r: r, btn: btn }; btn.classList.add('live'); r.start();
+  };
+
+  /* voice notes: audio + live transcript, inserted into the chosen section on stop */
+  var VN = { list: [], rec: null };
+  window.ttVoice = async function () {
+    if (VN.rec) return VN.rec.stop();
+    if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Voice recording is not available in this browser');
+    var stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('Allow the microphone to record'); }
+    stopDictation();
+    var chunks = [], mr = new MediaRecorder(stream), started = Date.now(), text = '', sr = SPEECH ? new SPEECH() : null, btn = document.getElementById('cw-voice');
+    if (sr) { sr.lang = speechLang(); sr.continuous = true; sr.interimResults = true; sr.onresult = function (e) { var f = '', tmp = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) f += e.results[i][0].transcript + ' '; else tmp += e.results[i][0].transcript; } text = f; var live = document.getElementById('cw-live'); if (live) live.textContent = (f + tmp) || 'Listening…'; }; sr.onerror = function () {}; try { sr.start(); } catch (e) {} }
+    mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); }); if (sr) try { sr.stop(); } catch (e) {}
+      var blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' }), sec = Math.round((Date.now() - started) / 1000);
+      setTimeout(function () {
+        var tr = text.trim(), into = val('cw-into') || 'vs-comp', t = document.getElementById(into);
+        if (tr && t) t.value = (t.value.trim() ? t.value.replace(/\s+$/, '') + '\n' : '') + tr;
+        VN.list.push({ blob: blob, url: URL.createObjectURL(blob), sec: sec, text: tr, mime: blob.type }); VN.rec = null;
+        if (btn) btn.classList.remove('live'); drawVoices(); toast(tr ? 'Voice note added and written into the notes' : 'Voice note added');
+      }, 400);
+    };
+    VN.rec = mr; mr.start(); if (btn) btn.classList.add('live'); drawVoices();
+  };
+  function drawVoices() {
+    var box = document.getElementById('cw-voices'); if (!box) return;
+    box.innerHTML = (VN.rec ? '<div class="vn live"><span class="dot"></span><div><b>Recording…</b><small id="cw-live">' + (SPEECH ? 'Listening…' : 'Transcription needs Chrome, Edge or Safari') + '</small></div></div>' : '') +
+      VN.list.map(function (n, i) { return '<div class="vn"><audio controls src="' + n.url + '"></audio><div><b>Voice note ' + (i + 1) + ' · ' + n.sec + ' s</b><small>' + esc(n.text || 'No transcript') + '</small></div><button type="button" class="ib" title="Remove" onclick="ttVoiceDel(' + i + ')">' + ic('trash') + '</button></div>'; }).join('');
+  }
+  window.ttVoiceDel = function (i) { VN.list.splice(i, 1); drawVoices(); };
+  window.ttVoicePlay = async function (path, btn) {
+    var r = await sb.storage.from('care-voice').createSignedUrl(path, 600); if (r.error) return toast(r.error.message);
+    var a = document.createElement('audio'); a.controls = true; a.autoplay = true; a.src = r.data.signedUrl; btn.replaceWith(a);
+  };
+
+  /* live percentile next to each measurement */
+  window.ttVitalsZ = function () {
+    var k = S.kidRow; if (!k || !k.dob || !k.sex) return;
+    var d = val('vs-d') || today(), days = correctedDays(k, daysBetween(k.dob, d));
+    [['vs-w', 'wfa'], ['vs-h', 'lhfa'], ['vs-c', 'hcfa']].forEach(function (p) {
+      var o = document.getElementById(p[0] + '-z'), x = num(p[0]); if (!o) return;
+      if (x == null) { o.innerHTML = ''; return; }
+      var z = zOf(p[1], k.sex, days, x); o.innerHTML = z == null ? '' : '<span class="zb ' + zCls(z) + '">P' + pctText(z) + '</span>';
+    });
+    var t = num('vs-temp'), to = document.getElementById('vs-temp-z'); if (to) to.innerHTML = t == null ? '' : t >= 38 ? '<span class="zb bad">fever</span>' : t < 35.5 ? '<span class="zb warn">low</span>' : '<span class="zb ok">normal</span>';
+  };
+
+  window.ttVisit = function (id, record) {
+    var v = id ? S.rec.visits.filter(function (x) { return x.id === id; })[0] : null, now = new Date(), k = S.kidRow, R = S.rec;
+    var at = v && v.status !== 'scheduled' ? new Date(v.scheduled_at) : v && !record ? new Date(v.scheduled_at) : record ? now : (function () { var d = addDays(now, 7); d.setHours(10, 0, 0, 0); return d; })();
+    var vt = (v && v.vitals) || {}, d8 = iso(at), t5 = ('0' + at.getHours()).slice(-2) + ':' + ('0' + at.getMinutes()).slice(-2);
+    var kinds = listOf('visit'), kindSel = v ? String(v.kind || '').split(/\s*\+\s*/).filter(Boolean) : [record ? 'Well-baby check-up' : 'Follow-up'];
+    var when = '<div class="row3"><label>Date<input id="vs-d" type="date" value="' + d8 + '" required onchange="ttVitalsZ()"></label><label>Time<input id="vs-t" type="time" value="' + t5 + '" step="300" required></label><label>Duration<select id="vs-len">' + [10, 15, 20, 30, 45, 60].map(function (m) { return '<option value="' + m + '"' + ((v ? v.duration_min : 20) === m ? ' selected' : '') + '>' + m + ' min</option>'; }).join('') + '</select></label></div>';
+    var typeBlk = '<div class="fld"><div class="fh"><label>Type of visit</label><span class="hint">choose one or more</span></div>' + chipSel('vs-kind', kinds.mine.concat(kinds.base), kindSel, true) + '</div>' +
+      '<label class="fld">Reason<input id="vs-reason" value="' + attr(v ? v.reason : '') + '" placeholder="e.g. 9-month check-up, review of reflux"></label>';
+    if (!record) {
+      dlg('<h2>' + ic('calplus') + ' ' + (v ? 'Reschedule' : 'Schedule a visit') + ' — ' + esc(k.first_name) + '</h2><form class="frm" onsubmit="return ttSaveVisit(event,\'' + (id || '') + '\',0)">' + when + typeBlk +
+        '<div class="care-acts"><button class="btn p" type="submit">' + ic('check') + ' Schedule</button><button class="btn o" type="button" onclick="ttCareClose()">Cancel</button></div><p class="muted">The family sees the visit on the child\'s profile and can add it to their calendar.</p></form>');
+      return;
+    }
+    VN.list = []; VN.rec = null;
+    var rows = growthRows(k, R.growth), lw = lastOf(rows, 'weight_kg'), lh = lastOf(rows, 'height_cm'), lv = lastVisit(R);
+    var al = activeConds(R, ['allergy', 'intolerance']), meds = activeConds(R, ['medication']), cond = activeConds(R, ['condition']);
+    var due = R.vaccines.filter(function (x) { var s = vacStatus(x); return s === 'over' || s === 'soon'; });
+    var comps = v && v.reason ? [] : [], diagList = listOf('diagnosis'), diagSel = v && v.diagnosis ? String(v.diagnosis).split(/\s*;\s*/).filter(Boolean) : [];
+    var vital = function (id, label, unit, value, step, zid) { return '<label class="vital"><span>' + label + '</span><div class="vi-in"><input id="' + id + '" type="number" step="' + step + '" inputmode="decimal" value="' + attr(value == null ? '' : value) + '" oninput="ttVitalsZ()"><em>' + unit + '</em></div><span class="vz" id="' + (zid || id + '-z') + '"></span></label>'; };
+    var side = '<aside class="cw-side"><div class="cw-card"><div class="cw-who"><span class="av ' + sexClass(k) + '">' + esc(initials(k.first_name)) + '</span><div><b>' + esc(kidName(k)) + '</b><small>' + esc([ageText(k.dob), k.sex].filter(Boolean).join(' · ')) + '</small></div></div>' +
+      (al.length ? '<div class="cw-al">' + ic('alert') + ' ' + al.map(function (c) { return esc(c.name) + (c.severity ? ' (' + esc(c.severity) + ')' : ''); }).join(', ') + '</div>' : '<div class="cw-ok">' + ic('check') + ' No known allergy</div>') +
+      '<dl class="kv"><dt>Weight</dt><dd>' + (lw ? esc(lw.g.weight_kg) + ' kg · P' + pctText(lw.z.wfa) + ' <span class="muted">' + esc(fmtDate(lw.g.measured_on)) + '</span>' : '—') + '</dd><dt>Height</dt><dd>' + (lh ? esc(lh.g.height_cm) + ' cm · P' + pctText(lh.z.lhfa) : '—') + '</dd>' +
+      '<dt>Medications</dt><dd>' + (meds.length ? esc(meds.map(function (c) { return c.name + (c.detail ? ' ' + c.detail : ''); }).join('; ')) : '—') + '</dd><dt>Conditions</dt><dd>' + (cond.length ? esc(cond.map(function (c) { return c.name; }).join('; ')) : '—') + '</dd>' +
+      '<dt>Vaccines due</dt><dd>' + (due.length ? esc(due.map(function (x) { return x.name; }).join('; ')) : 'none') + '</dd>' + (k.gestation_weeks && k.gestation_weeks < 37 ? '<dt>Born at</dt><dd>' + esc(k.gestation_weeks) + ' weeks (corrected age used)</dd>' : '') + '</dl></div>' +
+      (lv && (!v || lv.id !== v.id) ? '<div class="cw-card"><b>Last visit · ' + esc(fmtDate(lv.scheduled_at)) + '</b><p class="muted">' + esc([lv.kind, lv.diagnosis && 'Dx: ' + lv.diagnosis, lv.plan && 'Plan: ' + lv.plan].filter(Boolean).join(' — ')) + '</p></div>' : '') + '</aside>';
+    var main = '<div class="cw-main">' +
+      '<section class="cw-sec"><h3><span class="n">1</span> Visit</h3>' + when + typeBlk + '</section>' +
+      '<section class="cw-sec"><h3><span class="n">2</span> Measurements and vital signs <span class="hint">percentiles appear as you type</span></h3><div class="vitals">' +
+        vital('vs-w', 'Weight', 'kg', vt.weight_kg, '0.01') + vital('vs-h', 'Length / height', 'cm', vt.height_cm, '0.1') + vital('vs-c', 'Head', 'cm', vt.head_cm, '0.1') + vital('vs-temp', 'Temperature', '°C', vt.temp_c, '0.1') +
+        vital('vs-hr', 'Heart rate', '/min', vt.hr, '1') + vital('vs-rr', 'Breathing rate', '/min', vt.rr, '1') + vital('vs-spo2', 'SpO₂', '%', vt.spo2, '1') + '</div><p class="hint">Weight, length and head go into the growth chart.</p></section>' +
+      '<section class="cw-sec"><h3><span class="n">3</span> Complaint and history</h3>' + chipSel('vs-cc', COMPLAINTS, v ? v.complaint ? [] : [] : comps, true) + area('vs-comp', 'Details', v ? v.complaint : '', 'What the parent reports: since when, how often, what helps…') + '</section>' +
+      '<section class="cw-sec"><h3><span class="n">4</span> Examination</h3>' + phrases('vs-find', EXAM) + area('vs-find', 'Findings', v ? v.findings : '', 'Tap a phrase above, dictate or type') + '</section>' +
+      '<section class="cw-sec"><h3><span class="n">5</span> Diagnosis <span class="hint">one or more</span></h3>' + chipSel('vs-dx', diagList.mine.concat(diagList.base), diagSel, true) + '</section>' +
+      '<section class="cw-sec"><h3><span class="n">6</span> Plan and advice for the family</h3>' + phrases('vs-plan', PLAN) + area('vs-plan', 'Plan', v ? v.plan : '', 'Treatment, feeding advice, warning signs, follow-up') + '<p class="hint">Phrases are templates: check doses before saving.</p></section>' +
+      '<section class="cw-sec"><h3><span class="n">7</span> Voice notes</h3><div class="cw-voicebar"><button type="button" class="btn p" id="cw-voice" onclick="ttVoice()">' + ic('mic') + ' <span>Record a voice note</span></button>' +
+        '<label>Write the transcript into <select id="cw-into"><option value="vs-comp">History</option><option value="vs-find">Examination</option><option value="vs-plan">Plan</option></select></label></div>' +
+        '<div id="cw-voices"></div><p class="hint">' + (SPEECH ? 'The recording is kept privately in the child\'s record (only their doctors can play it) and its text is written into the section you chose.' : 'Recording works here; automatic transcription needs Chrome, Edge or Safari.') + '</p></section>' +
+      '<section class="cw-sec"><h3><span class="n">8</span> Next visit</h3><div class="seg" id="vs-nextseg">' + [['', 'None'], ['7', 'In 1 week'], ['14', 'In 2 weeks'], ['30', 'In 1 month'], ['91', 'In 3 months'], ['c', 'Pick a date']].map(function (o, i) { return '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-v="' + o[0] + '" onclick="ttNextPick(this)">' + o[1] + '</button>'; }).join('') + '</div>' +
+        '<input id="vs-nextd" type="date" style="display:none;margin-top:8px;max-width:220px" min="' + today() + '"></section></div>';
+    var html = '<form class="cw frm" onsubmit="return ttSaveVisit(event,\'' + (id || '') + '\',1)"><header class="cw-top"><div><span class="care-kicker dr">' + (v && v.status === 'done' ? 'Edit consultation' : 'Consultation') + '</span><h2>' + esc(kidName(k)) + '</h2></div>' +
+      '<div class="cw-tools">' + (SPEECH ? '<label class="hint">Speech language <select id="cw-lang">' + LANGS.map(function (l) { return '<option value="' + l[0] + '">' + l[1] + '</option>'; }).join('') + '</select></label>' : '') +
+      '<button type="button" class="btn o" onclick="ttCwClose()">Cancel</button><button type="submit" class="btn g">' + ic('check') + ' Save consultation</button></div></header>' +
+      '<div class="cw-body">' + main + side + '</div></form>';
+    closeDlg(); var d = document.createElement('div'); d.className = 'cw-wrap'; d.id = 'care-dlg'; d.innerHTML = html; document.body.appendChild(d); document.body.style.overflow = 'hidden';
+    if (v && v.complaint) { /* keep chips empty; the text holds the history */ }
+    ttVitalsZ();
+  };
+  window.ttCwClose = function () { if ((VN.list.length || VN.rec) && !confirm('Close without saving? The voice notes will be lost.')) return; if (VN.rec) try { VN.rec.stop(); } catch (e) {} stopDictation(); VN.list = []; document.body.style.overflow = ''; closeDlg(); };
+  window.ttNextPick = function (b) { Array.prototype.forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); var d = document.getElementById('vs-nextd'); if (d && b.parentNode.id === 'vs-nextseg') d.style.display = b.dataset.v === 'c' ? 'block' : 'none'; };
   window.ttSaveVisit = async function (e, id, record) {
-    e.preventDefault(); var btn = e.target.querySelector('button[type=submit]'); busy(btn, true);
-    var at = new Date(val('vs-d') + 'T' + (val('vs-t') || '10:00'));
-    var row = { scheduled_at: at.toISOString(), duration_min: Number(val('vs-len')) || 20, kind: comboVal('vs-kind') || 'Check-up', reason: val('vs-reason') };
+    e.preventDefault(); var btn = e.target.querySelector('button[type=submit]'); busy(btn, true); stopDictation();
+    var at = new Date(val('vs-d') + 'T' + (val('vs-t') || '10:00')), kinds = chipVals('vs-kind');
+    var row = { scheduled_at: at.toISOString(), duration_min: Number(val('vs-len')) || 20, kind: kinds.join(' + ') || 'Check-up', reason: val('vs-reason') };
+    var newKinds = chipNew('vs-kind');
     if (record) {
       var vt = {}; [['weight_kg', 'vs-w'], ['height_cm', 'vs-h'], ['head_cm', 'vs-c'], ['temp_c', 'vs-temp'], ['hr', 'vs-hr'], ['rr', 'vs-rr'], ['spo2', 'vs-spo2']].forEach(function (p) { var n = num(p[1]); if (n != null) vt[p[0]] = n; });
-      Object.assign(row, { status: 'done', complaint: val('vs-comp'), findings: val('vs-find'), diagnosis: comboVal('vs-diag'), plan: val('vs-plan'), vitals: vt });
-      await keepNew('vs-diag', 'diagnosis');
+      var cc = chipVals('vs-cc'), comp = val('vs-comp');
+      Object.assign(row, { status: 'done', complaint: (cc.length ? cc.join(', ') + (comp ? '\n' : '') : '') + comp, findings: val('vs-find'), diagnosis: chipVals('vs-dx').join('; '), plan: val('vs-plan'), vitals: vt });
+      if (!row.reason && cc.length) row.reason = cc.join(', ');
     }
-    await keepNew('vs-kind', 'visit');
-    var r = id ? await sb.from('tt_kid_visits').update(row).eq('id', id) : await sb.from('tt_kid_visits').insert(Object.assign({ kid_id: S.kidRow.id }, row));
+    if (DR) { var L = Object.assign({}, S.me.lists || {}), changed = false;
+      [['visit', newKinds], ['diagnosis', record ? chipNew('vs-dx') : []]].forEach(function (p) { p[1].forEach(function (x) { L[p[0]] = L[p[0]] || []; if (L[p[0]].indexOf(x) < 0) { L[p[0]].push(x); changed = true; } }); });
+      if (changed) { var lr = await sb.from('tt_doctors').update({ lists: L }).eq('user_id', S.user.id).select('lists').single(); if (!lr.error) S.me.lists = lr.data.lists; } }
+    var r = id ? await sb.from('tt_kid_visits').update(row).eq('id', id).select().single() : await sb.from('tt_kid_visits').insert(Object.assign({ kid_id: S.kidRow.id }, row)).select().single();
     if (r.error) { busy(btn, false); toast(r.error.message); return false; }
+    var visitId = (r.data && r.data.id) || id;
     if (record && (row.vitals.weight_kg || row.vitals.height_cm || row.vitals.head_cm)) {
       var day = iso(at), dup = S.rec.growth.filter(function (g) { return g.measured_on === day && g.author_id === S.user.id; })[0];
       var gr = { measured_on: day, weight_kg: row.vitals.weight_kg || null, height_cm: row.vitals.height_cm || null, head_cm: row.vitals.head_cm || null };
       if (dup) await sb.from('tt_kid_growth').update(gr).eq('id', dup.id); else await sb.from('tt_kid_growth').insert(Object.assign({ kid_id: S.kidRow.id }, gr));
     }
-    var next = record && document.getElementById('vs-next') && document.getElementById('vs-next').checked;
-    closeDlg(); toast(record ? 'Visit saved' : 'Visit scheduled: the family sees it now'); S.tab = 'visits'; await refreshKid();
-    if (next) window.ttVisit();
+    var failed = 0;
+    for (var i = 0; record && i < VN.list.length; i++) {
+      var n = VN.list[i], ext = /mp4|m4a|aac/.test(n.mime) ? 'm4a' : /ogg/.test(n.mime) ? 'ogg' : 'webm', path = S.kidRow.id + '/' + Date.now() + '-' + i + '.' + ext;
+      var up = await sb.storage.from('care-voice').upload(path, n.blob, { contentType: n.mime || 'audio/webm' });
+      if (up.error) { failed++; continue; }
+      await sb.from('tt_kid_voice').insert({ kid_id: S.kidRow.id, visit_id: visitId, path: path, duration_s: n.sec, transcript: n.text || '' });
+    }
+    if (record) {
+      var nb = document.querySelector('#vs-nextseg button.on'), nv = nb ? nb.dataset.v : '', nd = null;
+      if (nv === 'c') nd = val('vs-nextd') ? new Date(val('vs-nextd') + 'T10:00') : null; else if (nv) { nd = addDays(at, Number(nv)); nd.setHours(at.getHours(), at.getMinutes(), 0, 0); }
+      if (nd) await sb.from('tt_kid_visits').insert({ kid_id: S.kidRow.id, scheduled_at: nd.toISOString(), duration_min: 20, kind: 'Follow-up', reason: 'Follow-up of ' + (row.diagnosis || row.kind) });
+    }
+    VN.list = []; document.body.style.overflow = ''; closeDlg();
+    toast(record ? (failed ? 'Consultation saved; ' + failed + ' voice note(s) could not be uploaded' : 'Consultation saved') : 'Visit scheduled: the family sees it now'); S.tab = 'visits'; await refreshKid();
     return false;
   };
   window.ttVisitStatus = function (id, st) { if (st === 'cancelled' && !confirm('Cancel this visit? The family will see it as cancelled.')) return; sb.from('tt_kid_visits').update({ status: st }).eq('id', id).then(async function (r) { if (r.error) return toast(r.error.message); toast('Visit ' + st); await refreshKid(); }); };

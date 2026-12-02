@@ -160,3 +160,16 @@ create policy "milestones delete" on public.tt_kid_milestones for delete to auth
 drop policy if exists "growth update own" on public.tt_kid_growth;
 create policy "growth update own" on public.tt_kid_growth for update to authenticated
   using (author_id = auth.uid() and (tt_is_parent_of(kid_id) or tt_is_doctor_of(kid_id))) with check (author_id = auth.uid());
+
+-- ── voice notes (applied 02/12/2026): audio in the private bucket care-voice, path <kid_id>/<file>;
+--    only the child's doctors can read or add them; the author deletes. ──
+create table if not exists public.tt_kid_voice (
+  id uuid primary key default gen_random_uuid(),
+  kid_id uuid not null references public.tt_kids(id) on delete cascade,
+  visit_id uuid references public.tt_kid_visits(id) on delete set null,
+  doctor_id uuid not null default auth.uid() references public.tt_doctors(user_id) on delete cascade,
+  path text not null, duration_s integer not null default 0, transcript text not null default '',
+  created_at timestamptz not null default now());
+-- RLS: "voice doctors read" / "voice doctor insert" (tt_is_doctor_of), author update/delete;
+-- trigger tt_voice_guard keeps doctor_id, kid_id and path; function tt_path_kid(path);
+-- storage policies "tt care voice read/insert" (tt_is_doctor_of(tt_path_kid(name))) and "tt care voice delete" (owner).
