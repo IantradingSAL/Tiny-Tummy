@@ -20,8 +20,14 @@
 //   MONTYPAY_MERCHANT_KEY  "Merchant key" (or the Merchant Test Key for the sandbox)
 //   MONTYPAY_PASSWORD      merchant Password — only used to sign; never sent
 // The notification URL to give MontyPay: <SUPABASE_URL>/functions/v1/tt-finance?action=montypay_callback
+//
+// Finance books (books.ts, staff code): GET ?action=books returns everything the Finance page shows;
+// POST issue_doc, credit_note, correct_invoice, convert_proforma, proforma_status, receipt, void_receipt,
+// journal_post, journal_reverse, account_save, set_next, payroll_post, payroll_reverse, close_post,
+// send_emails, email_preview, recalc_all. Email: Edge Function secret BREVO_API_KEY (Brevo transactional).
 import { createClient, SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { crypto as stdCrypto } from 'jsr:@std/crypto@1';
+import { booksAction, booksState, loadSettings, createReceipt, voidReceipt, recalcInvoice, balanceOf, SETTING_KEYS } from './books.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -54,25 +60,36 @@ function mpConf() {
   return url && key && pass ? { url, key, pass } : null;
 }
 const SETTLING = ['sale', 'capture', 'recurring', 'debit'];
-const METHODS = ['cash', 'bank transfer', 'whish', 'omt', 'card (pos)', 'card (montypay)', 'cheque', 'other'];
 const token = () => hex(crypto.getRandomValues(new Uint8Array(18)).buffer);
 
 // One outcome for a card attempt, from a callback or from the status API, applied once to the attempt and its invoice.
+// A successful card payment becomes a receipt (Finance → Payments) allocated to the invoice; a refund a refund receipt.
 async function applyOutcome(sb: SupabaseClient, pay: any, o: { state: string; payment_id?: string; card?: string; reason?: string; amount?: number }) {
   const upd: Record<string, unknown> = { status: o.state, updated_at: new Date().toISOString() };
   if (o.payment_id) upd.payment_id = o.payment_id;
   if (o.card) upd.card = o.card;
   if (o.reason != null) upd.reason = String(o.reason).slice(0, 500);
+  const pid = o.payment_id || pay.payment_id || pay.order_number;
   const { data: inv } = await sb.from('tt_fin_invoices').select('*').eq('id', pay.invoice_id).maybeSingle();
+  const S = await loadSettings(sb);
+  const got = o.amount != null && isFinite(o.amount) && o.amount > 0 ? o.amount : Number(pay.amount);
   if (o.state === 'paid' && inv) {
-    const got = o.amount != null && isFinite(o.amount) ? o.amount : Number(pay.amount);
-    if (got + 0.005 < Number(inv.total)) upd.reason = 'Paid ' + got.toFixed(2) + ', less than the invoice total ' + Number(inv.total).toFixed(2) + ': check it.';
-    else if (inv.pay_status !== 'paid') {
-      await sb.from('tt_fin_invoices').update({ pay_status: 'paid', paid_at: new Date().toISOString(), paid_amount: r2(got), pay_method: 'card (montypay)', pay_ref: o.payment_id || pay.payment_id || pay.order_number }).eq('id', inv.id);
+    const { data: ex } = await sb.from('tt_fin_receipts').select('id').eq('payment_id', pid).eq('kind', 'receipt').eq('status', 'posted').maybeSingle();
+    if (!ex) {
+      if (got + 0.005 < balanceOf(inv)) upd.reason = 'Paid ' + got.toFixed(2) + ' of ' + balanceOf(inv).toFixed(2) + ': the rest is still open.';
+      await createReceipt(sb, S, { kind: 'receipt', date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Beirut' }), party: (inv.bill_to || {}).name || '', method: 'card (montypay)',
+        amount: got, ref: (o.card || '') + ' ' + pay.order_number, source: 'montypay', payment_id: pid, created_by: 'MontyPay', allow_over: true,
+        allocations: [{ invoice_id: inv.id, amount: got }] });
     }
   }
-  if ((o.state === 'refunded' || o.state === 'void') && inv && inv.pay_status === 'paid' && inv.pay_method === 'card (montypay)' && [pay.payment_id, o.payment_id, pay.order_number].includes(inv.pay_ref)) {
-    await sb.from('tt_fin_invoices').update(o.state === 'refunded' ? { pay_status: 'refunded' } : { pay_status: 'unpaid', paid_at: null, paid_amount: null, pay_method: '', pay_ref: '' }).eq('id', inv.id);
+  if (o.state === 'refunded' && inv) {
+    const { data: ex } = await sb.from('tt_fin_receipts').select('id').eq('payment_id', pid).eq('kind', 'refund').maybeSingle();
+    if (!ex) await createReceipt(sb, S, { kind: 'refund', date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Beirut' }), party: (inv.bill_to || {}).name || '', method: 'card (montypay)',
+      amount: got, ref: 'MontyPay refund ' + pay.order_number, source: 'montypay', payment_id: pid, created_by: 'MontyPay', allocations: [{ invoice_id: inv.id, amount: got }] });
+  }
+  if (o.state === 'void' && inv) {
+    const { data: ex } = await sb.from('tt_fin_receipts').select('id').eq('payment_id', pid).eq('kind', 'receipt').eq('status', 'posted').maybeSingle();
+    if (ex) await voidReceipt(sb, S, ex.id, 'voided at MontyPay', 'MontyPay');
   }
   await sb.from('tt_fin_payments').update(upd).eq('id', pay.id);
 }
@@ -138,18 +155,20 @@ Deno.serve(async (req) => {
     const { data: inv } = await sb.from('tt_fin_invoices').select('*').eq('pay_token', t).maybeSingle();
     if (!inv) return json({ ok: false, error: 'This payment link is not valid.' }, 404);
     const ps = await settingsP(sb), mp = mpConf();
-    if (inv.pay_status === 'unpaid') await reconcile(sb, inv.id, ps.digest);
+    if (inv.pay_status === 'unpaid' || inv.pay_status === 'partial') await reconcile(sb, inv.id, ps.digest);
     const { data: cur } = await sb.from('tt_fin_invoices').select('*').eq('id', inv.id).single();
-    const canCard = !!(ps.card_enabled && mp && cur.status === 'issued' && cur.pay_status === 'unpaid');
+    const due = balanceOf(cur);
+    const canCard = !!(ps.card_enabled && mp && cur.doc_type === 'invoice' && cur.status === 'issued' && due > 0.005);
     if (action === 'pay_info') {
       const { data: co } = await sb.from('tt_fin_settings').select('value').eq('key', 'company').maybeSingle();
       return json({ ok: true, card: canCard, whish_note: str(ps.whish_note, 300), seller: str((co?.value as any)?.legal_name, 160) || 'Tiny Tummy',
         invoice: { number: cur.number, issued_at: cur.issued_at, order_name: cur.order_name, bill_to: str((cur.bill_to || {}).name, 160),
           lines: (cur.lines || []).map((l: any) => ({ desc: l.desc, qty: l.qty, amount: l.amount })), subtotal: cur.subtotal, vat: cur.vat, vat_rate: cur.vat_rate,
-          total: cur.total, currency: cur.currency, status: cur.status, pay_status: cur.pay_status, paid_at: cur.paid_at } });
+          total: cur.total, currency: cur.currency, status: cur.status, pay_status: cur.pay_status, paid_at: cur.paid_at, doc_type: cur.doc_type || 'invoice',
+          amount_paid: cur.amount_paid || 0, credited: cur.credited || 0, balance: due, due_date: cur.due_date } });
     }
     if (req.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405);
-    if (cur.pay_status === 'paid') return json({ ok: true, paid: true });
+    if (cur.pay_status === 'paid' || (cur.doc_type === 'invoice' && cur.status === 'issued' && due <= 0.005)) return json({ ok: true, paid: true });
     if (!canCard) return json({ ok: false, error: 'Card payment is not available for this invoice. Please contact Tiny Tummy.' }, 400);
     let back: URL;
     try { back = new URL(String(body.back || '')); } catch { return json({ ok: false, error: 'bad request' }, 400); }
@@ -160,7 +179,7 @@ Deno.serve(async (req) => {
     if (recent) return json({ ok: true, url: recent.redirect_url });
     const today = (tries || []).filter((p: any) => Date.now() - new Date(p.created_at).getTime() < 864e5).length;
     if (today >= 15) return json({ ok: false, error: 'Too many attempts today. Please contact Tiny Tummy.' }, 429);
-    const order = { number: cur.number + '-' + ((tries || []).length + 1), amount: Number(cur.total).toFixed(2), currency: String(cur.currency || 'USD').toUpperCase(), description: 'Tiny Tummy invoice ' + cur.number };
+    const order = { number: cur.number + '-' + ((tries || []).length + 1), amount: due.toFixed(2), currency: String(cur.currency || 'USD').toUpperCase(), description: 'Tiny Tummy invoice ' + cur.number };
     const { data: pay, error: e0 } = await sb.from('tt_fin_payments').insert({ invoice_id: cur.id, order_number: order.number, amount: order.amount, currency: order.currency }).select('*').single();
     if (e0) return json({ ok: false, error: 'Please try again.' }, 500);
     const ok = new URL(back.href), ko = new URL(back.href);
@@ -212,6 +231,7 @@ Deno.serve(async (req) => {
   };
 
   try {
+    if (action === 'books') return json(await booksState(sb));
     if (action === 'state') {
       const [s, m, inv, rq, pays] = await Promise.all([
         settings(),
@@ -226,7 +246,7 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405);
 
     if (action === 'save_settings') {
-      if (!['company', 'tax', 'costs', 'payments'].includes(body.key) || typeof body.value !== 'object' || !body.value) return json({ ok: false, error: 'bad request' }, 400);
+      if (!SETTING_KEYS.includes(body.key) || typeof body.value !== 'object' || !body.value) return json({ ok: false, error: 'bad request' }, 400);
       const { error } = await sb.from('tt_fin_settings').upsert({ key: body.key, value: body.value, updated_at: new Date().toISOString() });
       if (error) throw error;
       return json({ ok: true, settings: await settings() });
@@ -244,39 +264,8 @@ Deno.serve(async (req) => {
       const { data } = await sb.from('tt_fin_monthly').select('*').order('month');
       return json({ ok: true, monthly: data || [] });
     }
-    if (action === 'issue_invoice') {
-      const s = await settings(), tax = s.tax || {}, rate = Number(tax.vat_rate ?? 11), incl = tax.prices_include_vat !== false;
-      const lines = (Array.isArray(body.lines) ? body.lines : []).slice(0, 60).map((l: any) => ({
-        desc: str(l.desc, 200), qty: Number(l.qty) || 0, unit: Number(l.unit) || 0,
-      })).filter((l: any) => l.desc && l.qty > 0);
-      if (!lines.length) return json({ ok: false, error: 'The invoice needs at least one line.' }, 400);
-      const bt = body.bill_to || {};
-      const bill_to = { name: str(bt.name, 160), vat_no: str(bt.vat_no, 40), address: str(bt.address, 300), email: str(bt.email, 160), phone: str(bt.phone, 40) };
-      if (!bill_to.name) return json({ ok: false, error: 'Bill-to name is required.' }, 400);
-      let gross = 0, net = 0;
-      const out = lines.map((l: any) => {
-        const amt = r2(l.qty * l.unit);
-        const lineNet = incl ? amt / (1 + rate / 100) : amt;
-        net += lineNet; gross += incl ? amt : amt * (1 + rate / 100);
-        return { ...l, amount: amt, net: r2(lineNet) };
-      });
-      const subtotal = r2(net), total = r2(gross), vat = r2(total - subtotal);
-      const { data: num, error: e1 } = await sb.rpc('tt_fin_next_invoice', { prefix: str(tax.invoice_prefix, 10) || 'TT' });
-      if (e1) throw e1;
-      const { data, error } = await sb.from('tt_fin_invoices').insert({
-        number: num, order_id: str(body.order_id, 80) || null, order_name: str(body.order_name, 40) || null, bill_to, lines: out,
-        currency: str(body.currency, 3) || 'USD', vat_rate: rate, subtotal, vat, total, issued_by: str(body.issued_by, 80),
-        request_id: Number(body.request_id) || null,
-      }).select('*').single();
-      if (error) throw error;
-      if (body.request_id) await sb.from('tt_fin_invoice_requests').update({ status: 'done', invoice_id: data.id, handled_at: new Date().toISOString() }).eq('id', Number(body.request_id));
-      return json({ ok: true, invoice: data, company: s.company || {} });
-    }
-    if (action === 'void_invoice') {
-      const { data, error } = await sb.from('tt_fin_invoices').update({ status: 'void', void_reason: str(body.reason, 300) }).eq('id', Number(body.id)).select('*').maybeSingle();
-      if (error) throw error;
-      return json({ ok: true, invoice: data });
-    }
+    const done = await booksAction(sb, action, body);
+    if (done) return json(done);
     if (action === 'pay_link') {
       const { data: inv } = await sb.from('tt_fin_invoices').select('id, pay_token, status').eq('id', Number(body.id)).maybeSingle();
       if (!inv) return json({ ok: false, error: 'not found' }, 404);
@@ -286,22 +275,19 @@ Deno.serve(async (req) => {
       if (error) throw error;
       return json({ ok: true, token: t });
     }
-    if (action === 'mark_paid' || action === 'mark_unpaid') {
-      const id = Number(body.id);
+    if (action === 'mark_paid' || action === 'mark_unpaid') {     // kept for the Analytics page: same as a receipt in Finance
+      const id = Number(body.id), S = await loadSettings(sb);
       const { data: inv } = await sb.from('tt_fin_invoices').select('*').eq('id', id).maybeSingle();
       if (!inv) return json({ ok: false, error: 'not found' }, 404);
-      let upd: Record<string, unknown>;
-      if (action === 'mark_unpaid') upd = { pay_status: 'unpaid', paid_at: null, paid_amount: null, pay_method: '', pay_ref: '' };
-      else {
-        const method = str(body.method, 30).toLowerCase(), amount = body.amount === '' || body.amount == null ? Number(inv.total) : Number(body.amount);
-        if (!METHODS.includes(method)) return json({ ok: false, error: 'Choose how it was paid.' }, 400);
-        if (!isFinite(amount) || amount <= 0) return json({ ok: false, error: 'bad amount' }, 400);
-        const at = body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? new Date(body.date + 'T12:00:00Z').toISOString() : new Date().toISOString();
-        upd = { pay_status: 'paid', paid_at: at, paid_amount: r2(amount), pay_method: method, pay_ref: str(body.ref, 120) };
+      if (action === 'mark_unpaid') {
+        const { data: rs } = await sb.from('tt_fin_receipts').select('id').eq('status', 'posted').eq('kind', 'receipt').eq('source', 'manual').contains('allocations', [{ invoice_id: id }]);
+        for (const r of rs || []) await voidReceipt(sb, S, r.id, 'marked not paid', str(body.by, 80));
+      } else {
+        const amount = body.amount === '' || body.amount == null ? balanceOf(inv) : Number(body.amount);
+        await createReceipt(sb, S, { kind: 'receipt', date: body.date, party: (inv.bill_to || {}).name || '', method: str(body.method, 30).toLowerCase(), amount, ref: body.ref,
+          allocations: [{ invoice_id: id, amount: Math.min(amount, balanceOf(inv)) }], created_by: str(body.by, 80) });
       }
-      const { data, error } = await sb.from('tt_fin_invoices').update(upd).eq('id', id).select('*').single();
-      if (error) throw error;
-      return json({ ok: true, invoice: data });
+      return json({ ok: true, invoice: await recalcInvoice(sb, id) });
     }
     if (action === 'pay_check') {
       const ps = await settingsP(sb);
