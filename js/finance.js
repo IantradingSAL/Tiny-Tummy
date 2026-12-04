@@ -509,65 +509,105 @@
       (mails.length ? '<h3>Emails</h3>' + table([{ l: 'Date' }, { l: 'Template' }, { l: 'To' }, { l: 'Status' }], mails.map(function (e) { return [d10(e.created_at), esc(e.template), esc(e.to_email), e.status === 'sent' ? chip('Sent', 'ok') : chip(e.status, 'bad')]; })) : '') +
       '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px;align-items:center"><div class="fin-acts" style="font-size:1rem">' + (F.allActs ? F.allActs(d).replace(/event\.stopPropagation\(\);/g, 'finClose();') : '') + '</div><button class="btn p" onclick="finClose()">Close</button></div>', true);
   };
-  // Printed / shown documents: one professional layout (navy band with the logo, details, lines, totals, footer). Inline styles only,
-  // so it looks the same in the dashboard dialog, the print window and a saved PDF.
-  var LOGO = (function () { try { return new URL('images/tt-logo.png', location.href).href; } catch (e) { return 'images/tt-logo.png'; } })();
+  // Printed / shown documents: one light, branded layout (logo on white, three info columns, clean lines table, totals card,
+  // footer). Scoped CSS (.ttdoc) so it looks the same in the dashboard dialog, the print window and a saved PDF.
+  var LOGO = (function () { try { return new URL('images/tt-logo-light.png', location.href).href; } catch (e) { return 'images/tt-logo-light.png'; } })();
   // inline it once loaded, so the print window and saved PDFs never depend on fetching the file
   try { fetch(LOGO).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (!b) return; var fr = new FileReader(); fr.onload = function () { LOGO = fr.result; }; fr.readAsDataURL(b); }).catch(function () {}); } catch (e) {}
-  var NV = '#17455e', BR = '#123c56', GR = '#90b94e', LN = '#e3e8eb', SF = '#64808e';
-  function brandHead(title, sub) {
+  var X = '.ttdoc.ttdoc';
+  var TTDOC_CSS = [
+    X + '{font-family:"Quicksand","Helvetica Neue",Arial,sans-serif!important;color:#17455e;background:#fff;font-size:13px;line-height:1.5;padding:34px 38px 26px;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+    X + ' *{font-family:inherit!important;box-sizing:border-box}',
+    X + ' .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}',
+    X + ' .lg{height:66px;width:auto;display:block}',
+    X + ' .ttl{text-align:right}',
+    X + ' .ttl .t{font-family:"Baloo 2","Quicksand",sans-serif!important;font-size:30px;font-weight:700;line-height:1.05;color:#123c56;letter-spacing:.01em}',
+    X + ' .ttl .no{font-size:14px;font-weight:700;color:#64808e;margin-top:2px}',
+    X + ' .pill{display:inline-block;margin-top:8px;padding:3px 12px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}',
+    X + ' .p-ok{background:#e6f3ee;color:#2e8770}' + X + ' .p-due{background:#fdf1dc;color:#a86a12}' + X + ' .p-bad{background:#fbe9ec;color:#b23a48}' + X + ' .p-mut{background:#eef2f4;color:#64808e}',
+    X + ' .rule{height:3px;margin:20px 0 22px;border-radius:3px;background:linear-gradient(90deg,#90b94e 0 90px,#e6ecef 90px)}',
+    X + ' .cols{display:flex;gap:18px;flex-wrap:wrap}',
+    X + ' .col{flex:1 1 180px;min-width:0;font-size:12.5px;color:#4c6b7a}',
+    X + ' .col b{display:block;font-size:14px;color:#123c56;margin-bottom:1px}',
+    X + ' .k{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#90b94e;margin-bottom:6px}',
+    X + ' .meta{border-collapse:collapse;width:100%}',
+    X + ' .meta td{padding:2px 0;border:0;font-size:12.5px;background:none;color:#4c6b7a}',
+    X + ' .meta td+td{text-align:right;font-weight:700;color:#123c56;white-space:nowrap}',
+    X + ' .why{margin:18px 0 0;padding:9px 12px;border-radius:8px;background:#f5f7f8;font-size:12.5px;color:#4c6b7a}',
+    X + ' table.ln{width:100%;border-collapse:collapse;margin-top:24px;table-layout:fixed}',
+    X + ' table.ln th{background:#f2f6f8;color:#123c56;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:10px 12px;border:0;text-align:left}',
+    X + ' table.ln th:first-child{border-radius:8px 0 0 8px}' + X + ' table.ln th:last-child{border-radius:0 8px 8px 0}',
+    X + ' table.ln td{padding:11px 12px;border:0;border-bottom:1px solid #edf1f3;color:#17455e;background:none;vertical-align:top;font-size:13px}',
+    X + ' table.ln .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}',
+    X + ' table.ln .c{text-align:center;color:#9aaeb8}',
+    X + ' table.ln td.d{font-weight:600}',
+    X + ' .bot{display:flex;justify-content:space-between;gap:24px;margin-top:18px;flex-wrap:wrap;align-items:flex-start}',
+    X + ' .note{flex:1 1 220px;font-size:12px;color:#64808e;padding-top:6px}',
+    X + ' .thx{font-family:"Baloo 2","Quicksand",sans-serif!important;font-size:17px;font-weight:700;color:#90b94e;margin-bottom:4px}',
+    X + ' .tot{flex:0 0 290px;border-collapse:collapse}',
+    X + ' .tot td{padding:6px 12px;border:0;background:none;font-size:13px;color:#4c6b7a}',
+    X + ' .tot td+td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:#17455e}',
+    X + ' .tot tr.g td{background:#123c56;color:#fff;font-weight:700;font-size:15px;padding:10px 12px}',
+    X + ' .tot tr.g td:first-child{border-radius:8px 0 0 8px}' + X + ' .tot tr.g td:last-child{border-radius:0 8px 8px 0}',
+    X + ' .tot tr.due td{background:#eef6e3;color:#2f5d1e;font-weight:700;font-size:14px;padding:9px 12px}',
+    X + ' .tot tr.due td:first-child{border-radius:8px 0 0 8px}' + X + ' .tot tr.due td:last-child{border-radius:0 8px 8px 0}',
+    X + ' .tot tr.sp td{height:6px;padding:0}',
+    X + ' .ft{margin-top:30px;padding-top:12px;border-top:1px solid #edf1f3;text-align:center;font-size:11px;color:#8aa0ab}',
+    X + ' table.st{width:100%;border-collapse:collapse;margin-top:20px}',
+    X + ' table.st th{background:#f2f6f8;color:#123c56;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:9px 10px;border:0;text-align:left}',
+    X + ' table.st td{padding:8px 10px;border:0;border-bottom:1px solid #edf1f3;background:none;color:#17455e;font-size:12.5px}',
+    X + ' table.st .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}',
+    X + ' table.st tr.g td{background:#123c56;color:#fff;font-weight:700}',
+    X + ' .sum td{padding:3px 0 3px 18px;border:0;background:none;font-size:12.5px;color:#4c6b7a}' + X + ' .sum td+td{text-align:right;font-weight:700;color:#123c56}',
+    '@media (max-width:620px){' + X + '{padding:22px 18px}' + X + ' .lg{height:50px}' + X + ' .ttl .t{font-size:24px}}'
+  ].join('');
+  var NV = '#17455e', SF = '#64808e';
+  function pill(t, k) { return '<span class="pill p-' + k + '">' + t + '</span>'; }
+  function brandHead(title, sub, stamp) {
     var c = S().company || {};
-    return '<div style="background:' + BR + ';color:#fff;border-radius:10px 10px 0 0;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
-      '<div><img src="' + esc(LOGO) + '" alt="' + esc(c.legal_name || 'Tiny Tummy') + '" style="height:60px;display:block"></div>' +
-      '<div style="text-align:right"><div style="font-size:22px;font-weight:800;letter-spacing:.12em">' + title + '</div>' + (sub ? '<div style="font-size:13px;color:#cfe0e8;margin-top:2px">' + sub + '</div>' : '') + '</div></div>' +
-      '<div style="height:4px;background:' + GR + ';-webkit-print-color-adjust:exact;print-color-adjust:exact"></div>';
+    return '<div class="hd"><img class="lg" src="' + esc(LOGO) + '" alt="' + esc(c.legal_name || 'Tiny Tummy') + '"><div class="ttl"><div class="t">' + title + '</div>' + (sub ? '<div class="no">' + sub + '</div>' : '') + (stamp || '') + '</div></div><div class="rule"></div>';
   }
   function coBlock() {
     var c = S().company || {};
-    return '<div style="font-size:12px;line-height:1.55;color:' + SF + '"><div style="font-weight:700;color:' + NV + ';font-size:13px">' + esc(c.legal_name || 'Tiny Tummy') + '</div>' + (c.address ? '<div>' + esc(c.address) + '</div>' : '') +
-      ([c.phone, c.email].filter(Boolean).length ? '<div>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</div>' : '') + (c.vat_no ? '<div>VAT / MOF no. ' + esc(c.vat_no) + '</div>' : '') + '</div>';
+    return '<div class="col"><div class="k">From</div><b>' + esc(c.legal_name || 'Tiny Tummy') + '</b>' + (c.address ? '<div>' + esc(c.address) + '</div>' : '') + (c.phone ? '<div>' + esc(c.phone) + '</div>' : '') + (c.email ? '<div>' + esc(c.email) + '</div>' : '') + (c.vat_no ? '<div>VAT / MOF no. ' + esc(c.vat_no) + '</div>' : '') + '</div>';
   }
-  function lbl(t) { return '<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:' + SF + ';margin-bottom:4px">' + t + '</div>'; }
-  function metaTbl(rows) { return '<table style="border-collapse:collapse;font-size:12.5px;margin-left:auto">' + rows.filter(function (r) { return r && r[1]; }).map(function (r) { return '<tr><td style="padding:2px 12px 2px 0;color:' + SF + ';border:0;text-align:right">' + r[0] + '</td><td style="padding:2px 0;font-weight:700;border:0;text-align:right;white-space:nowrap">' + r[1] + '</td></tr>'; }).join('') + '</table>'; }
+  function metaTbl(rows, label) { return '<div class="col">' + (label === false ? '' : '<div class="k">' + (label || 'Details') + '</div>') + '<table class="meta">' + rows.filter(function (r) { return r && r[1]; }).map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table></div>'; }
   function docFoot(extra) {
     var c = S().company || {};
-    return '<div style="margin-top:26px;padding-top:12px;border-top:1px solid ' + LN + ';text-align:center;font-size:11.5px;color:' + SF + ';line-height:1.6">' + (extra || '') + (c.footer ? '<div style="color:' + NV + ';font-weight:600">' + esc(c.footer) + '</div>' : '') +
-      '<div>' + esc([c.legal_name || 'Tiny Tummy', c.address, c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div>';
+    return '<div class="ft">' + (extra ? extra + '<br>' : '') + esc([c.legal_name || 'Tiny Tummy', c.address, c.phone, c.email].filter(Boolean).join('  ·  ')) + (c.vat_no ? '  ·  VAT / MOF no. ' + esc(c.vat_no) : '') + '</div>';
   }
   function sheet(inner, inDlg) {
-    return '<div class="inv" style="font-family:Helvetica,Arial,sans-serif;color:' + NV + ';background:#fff;font-size:13px;' + (inDlg ? 'border:1px solid ' + LN + ';border-radius:12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(23,69,94,.08)' : 'max-width:800px;margin:0 auto') + '">' + inner + '</div>';
+    return '<style>' + TTDOC_CSS + '</style><div class="inv ttdoc" style="' + (inDlg ? 'border:1px solid #e3e8eb;border-radius:14px;margin-bottom:12px' : 'max-width:820px;margin:0 auto;border-radius:6px') + '">' + inner + '</div>';
   }
   function docHtml(i, inDlg) {
     var bt = i.bill_to || {}, cur = function (v) { return n(v).toFixed(2); }, ccy = esc(i.currency || 'USD');
-    var title = i.doc_type === 'credit_note' ? 'CREDIT NOTE' : i.doc_type === 'proforma' ? 'PROFORMA' : 'TAX INVOICE', rel = i.related_id ? docById(i.related_id) : null;
+    var title = i.doc_type === 'credit_note' ? 'Credit Note' : i.doc_type === 'proforma' ? 'Proforma' : 'Tax Invoice', rel = i.related_id ? docById(i.related_id) : null;
     var vl = (i.vat_lines && i.vat_lines.length ? i.vat_lines : [{ rate: i.vat_rate, net: i.subtotal, vat: i.vat }]);
-    var isInv = i.doc_type === 'invoice', due = isInv && i.status === 'issued' ? bal(i) : 0;
-    var stamp = i.status === 'void' ? ['VOID', '#b23a48'] : i.status === 'cancelled' ? ['CANCELLED', '#b23a48'] : !isInv ? null : i.pay_status === 'paid' || (i.status === 'issued' && due <= 0.005) ? ['PAID', '#2e8770'] : n(i.amount_paid) > 0 ? ['PART PAID', '#b7791f'] : ['UNPAID', '#b7791f'];
-    var th = function (t, al, w) { return '<th style="background:' + BR + ';color:#fff;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:9px 10px;text-align:' + al + ';border:0;' + (w ? 'width:' + w + ';' : '') + '-webkit-print-color-adjust:exact;print-color-adjust:exact">' + t + '</th>'; };
-    var td = function (t, al, k) { return '<td style="padding:9px 10px;text-align:' + al + ';border:0;border-bottom:1px solid ' + LN + ';' + (k % 2 ? 'background:#f7f9fa;' : '') + (al === 'right' ? 'font-variant-numeric:tabular-nums;white-space:nowrap;' : '') + '-webkit-print-color-adjust:exact;print-color-adjust:exact">' + t + '</td>'; };
-    var tr = function (l, v, strong) { return '<tr><td style="padding:6px 10px;border:0;' + (strong ? 'font-weight:700;' : 'color:' + SF + ';') + '">' + l + '</td><td style="padding:6px 10px;border:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;' + (strong ? 'font-weight:700;' : '') + '">' + v + '</td></tr>'; };
-    var meta = metaTbl([[i.doc_type === 'credit_note' ? 'Credit note no.' : i.doc_type === 'proforma' ? 'Proforma no.' : 'Invoice no.', esc(i.number)], ['Date', esc(d10(i.issued_at))], [i.doc_type === 'proforma' ? 'Valid until' : 'Due date', esc(i.due_date || '')],
-      ['Order', esc(i.order_name || '')], [i.doc_type === 'credit_note' ? 'For invoice' : 'Reference', rel ? esc(rel.number) : ''], ['Customer no.', i.doc_type !== 'proforma' ? esc(custNo(bt.name)) : '']]);
-    return sheet(brandHead(title, esc(i.number) + (i.src === 'order' ? ' · Online order' : '')) +
-      '<div style="padding:20px 22px 22px">' +
-      '<div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-start">' + coBlock() + '<div>' + meta + (stamp ? '<div style="text-align:right;margin-top:8px"><span style="display:inline-block;border:2px solid ' + stamp[1] + ';color:' + stamp[1] + ';font-weight:800;font-size:11px;letter-spacing:.12em;padding:3px 10px;border-radius:4px">' + stamp[0] + '</span></div>' : '') + '</div></div>' +
-      '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:18px 0">' +
-        '<div style="flex:1 1 260px;background:#f6f8f9;border-left:3px solid ' + GR + ';border-radius:6px;padding:11px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' + lbl('Bill to') + '<div style="font-weight:700;font-size:14px">' + esc(bt.name || '') + '</div>' + (bt.vat_no ? '<div style="font-size:12px">VAT / MOF no. ' + esc(bt.vat_no) + '</div>' : '') + (bt.address ? '<div style="font-size:12px;color:' + SF + '">' + esc(bt.address) + '</div>' : '') + ([bt.phone, bt.email].filter(Boolean).length ? '<div style="font-size:12px;color:' + SF + '">' + esc([bt.phone, bt.email].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' +
-        (isInv && i.status === 'issued' ? '<div style="flex:0 1 220px;background:' + (due > 0.005 ? BR : '#2e8770') + ';color:#fff;border-radius:6px;padding:11px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cfe0e8;margin-bottom:4px">' + (due > 0.005 ? 'Amount due' : 'Paid in full') + '</div><div style="font-size:24px;font-weight:800;font-variant-numeric:tabular-nums">' + ccy + ' ' + cur(due > 0.005 ? due : i.total) + '</div>' + (due > 0.005 && i.due_date ? '<div style="font-size:12px;color:#cfe0e8">by ' + esc(i.due_date) + '</div>' : '') + '</div>' : '') +
-      '</div>' +
-      (i.reason ? '<p style="margin:0 0 14px;font-size:12.5px"><b>Reason:</b> ' + esc(i.reason) + '</p>' : '') +
-      '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>' + th('#', 'center', '34px') + th('Description', 'left') + th('Qty', 'right', '56px') + th('Unit price', 'right', '92px') + th('VAT', 'right', '58px') + th('Amount', 'right', '100px') + '</tr></thead><tbody>' +
-      (i.lines || []).map(function (l, k) { return '<tr>' + td(String(k + 1), 'center', k) + td('<span style="font-weight:600">' + esc(l.desc) + '</span>', 'left', k) + td(String(l.qty), 'right', k) + td(cur(l.unit), 'right', k) + td((l.vat == null ? i.vat_rate : l.vat) + '%', 'right', k) + td(cur(l.amount), 'right', k) + '</tr>'; }).join('') + '</tbody></table>' +
-      '<div style="display:flex;justify-content:flex-end;margin-top:12px"><table style="width:300px;border-collapse:collapse;font-size:13px">' + tr('Subtotal before VAT', cur(i.subtotal)) + vl.map(function (v) { return tr('VAT ' + n(v.rate) + '%' + (vl.length > 1 ? ' on ' + cur(v.net) : ''), cur(v.vat)); }).join('') +
-        '<tr><td style="padding:9px 10px;border:0;border-top:2px solid ' + NV + ';font-weight:800;font-size:15px">Total ' + ccy + '</td><td style="padding:9px 10px;border:0;border-top:2px solid ' + NV + ';text-align:right;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums">' + cur(i.total) + '</td></tr>' +
-        (isInv && n(i.amount_paid) ? tr('Paid', '− ' + cur(i.amount_paid)) : '') + (n(i.credited) ? tr('Credited', '− ' + cur(i.credited)) : '') +
-        (isInv && i.status === 'issued' && (n(i.amount_paid) || n(i.credited)) ? tr('Balance due', ccy + ' ' + cur(due), true) : '') + '</table></div>' +
-      docFoot(i.doc_type === 'proforma' ? '<div>This proforma is not a tax invoice.</div>' : '') + '</div>', inDlg);
+    var isInv = i.doc_type === 'invoice', open = isInv && i.status === 'issued', due = open ? bal(i) : 0;
+    var st = i.status === 'void' ? pill('Void', 'bad') : i.status === 'cancelled' ? pill('Cancelled', 'bad') : i.doc_type === 'proforma' ? pill(i.status === 'converted' ? 'Converted' : i.status === 'expired' ? 'Expired' : 'Quote', 'mut') : i.doc_type === 'credit_note' ? pill('Credit', 'mut')
+      : due <= 0.005 ? pill('Paid', 'ok') : n(i.amount_paid) > 0 ? pill('Part paid', 'due') : overdueDays(i) ? pill('Overdue', 'bad') : pill('Unpaid', 'due');
+    var cno = i.doc_type !== 'proforma' ? custNo(bt.name) : '';
+    var meta = metaTbl([[i.doc_type === 'credit_note' ? 'Credit note no.' : i.doc_type === 'proforma' ? 'Proforma no.' : 'Invoice no.', esc(i.number)], ['Issue date', esc(d10(i.issued_at))], [i.doc_type === 'proforma' ? 'Valid until' : 'Due date', esc(i.due_date || '')],
+      ['Order', esc(i.order_name || '')], [i.doc_type === 'credit_note' ? 'For invoice' : 'Reference', rel ? esc(rel.number) : '']]);
+    var billTo = '<div class="col"><div class="k">Bill to</div><b>' + esc(bt.name || '') + '</b>' + (cno ? '<div>Customer no. <span style="font-weight:700;color:#123c56">' + esc(cno) + '</span></div>' : '') + (bt.vat_no ? '<div>VAT / MOF no. ' + esc(bt.vat_no) + '</div>' : '') + (bt.address ? '<div>' + esc(bt.address) + '</div>' : '') + (bt.phone ? '<div>' + esc(bt.phone) + '</div>' : '') + (bt.email ? '<div>' + esc(bt.email) + '</div>' : '') + '</div>';
+    var tr = function (l, v, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + l + '</td><td>' + v + '</td></tr>'; };
+    var c = S().company || {};
+    var note = i.doc_type === 'proforma' ? 'This proforma is a quote, not a tax invoice.' : i.doc_type === 'credit_note' ? 'This credit note reduces the amount of the invoice it refers to, VAT included.' : open && due > 0.005 ? 'Please pay ' + ccy + ' ' + cur(due) + (i.due_date ? ' by ' + esc(i.due_date) : '') + ', quoting ' + esc(i.number) + '.' : '';
+    return sheet(brandHead(title, esc(i.number) + (i.src === 'order' ? '  ·  Online order' : ''), st) +
+      '<div class="cols">' + coBlock() + billTo + meta + '</div>' +
+      (i.reason ? '<div class="why"><b>Reason:</b> ' + esc(i.reason) + '</div>' : '') +
+      '<table class="ln"><colgroup><col style="width:36px"><col><col style="width:60px"><col style="width:98px"><col style="width:62px"><col style="width:104px"></colgroup><thead><tr><th style="text-align:center">#</th><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Unit price</th><th style="text-align:right">VAT</th><th style="text-align:right">Amount</th></tr></thead><tbody>' +
+      (i.lines || []).map(function (l, k) { return '<tr><td class="c">' + (k + 1) + '</td><td class="d">' + esc(l.desc) + '</td><td class="r">' + l.qty + '</td><td class="r">' + cur(l.unit) + '</td><td class="r">' + (l.vat == null ? i.vat_rate : l.vat) + '%</td><td class="r">' + cur(l.amount) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<div class="bot"><div class="note">' + (c.footer ? '<div class="thx">' + esc(c.footer) + '</div>' : '') + note + '</div>' +
+      '<table class="tot">' + tr('Subtotal (excl. VAT)', cur(i.subtotal)) + vl.map(function (v) { return tr('VAT ' + n(v.rate) + '%' + (vl.length > 1 ? ' on ' + cur(v.net) : ''), cur(v.vat)); }).join('') + tr('', '', 'sp') +
+        tr('Total ' + ccy, cur(i.total), 'g') + (isInv && n(i.amount_paid) ? tr('Paid', '− ' + cur(i.amount_paid)) : '') + (n(i.credited) ? tr('Credited', '− ' + cur(i.credited)) : '') +
+        (open ? tr('', '', 'sp') + tr('Balance due', ccy + ' ' + cur(due), 'due') : '') + '</table></div>' +
+      docFoot(), inDlg);
   }
-  var DOC_CSS = 'body{font-family:Helvetica,Arial,sans-serif;color:#17455e;margin:24px;font-size:13px;background:#eef2f4}.inv{box-shadow:0 2px 14px rgba(23,69,94,.12)}@page{size:A4;margin:12mm}@media print{body{background:#fff}.inv{box-shadow:none!important}}.np{text-align:center}.np button{background:#17455e;color:#fff;border:0;border-radius:20px;padding:9px 20px;font-weight:700;cursor:pointer}th,td{padding:6px 8px;border-bottom:1px solid #e7e1d2;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#64808e}.n{text-align:right;font-variant-numeric:tabular-nums}.muted{color:#64808e}.inv-tot .g td{border-top:2px solid #17455e;font-size:15px}@media print{body{margin:14mm}.np{display:none}}';
+  var DOC_CSS = 'body{font-family:Helvetica,Arial,sans-serif;color:#17455e;margin:24px;font-size:13px;background:#eef2f4}.inv{box-shadow:0 4px 24px rgba(18,60,86,.10)}@page{size:A4;margin:12mm}@media print{body{background:#fff}.inv{box-shadow:none!important}}.np{text-align:center}.np button{background:#17455e;color:#fff;border:0;border-radius:20px;padding:9px 20px;font-weight:700;cursor:pointer}th,td{padding:6px 8px;border-bottom:1px solid #e7e1d2;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#64808e}.n{text-align:right;font-variant-numeric:tabular-nums}.muted{color:#64808e}.inv-tot .g td{border-top:2px solid #17455e;font-size:15px}@media print{body{margin:14mm}.np{display:none}}';
   function openDoc(title, inner) {
     var w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print'); return; }
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + DOC_CSS + '</style></head><body><p class="np"><button onclick="print()">Print / Save as PDF</button></p>' + inner + '</body></html>'); w.document.close();
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet"><style>' + DOC_CSS + '</style></head><body><p class="np"><button onclick="print()">Print / Save as PDF</button></p>' + inner + '</body></html>'); w.document.close();
   }
   window.finPrint = function (id) { var d = docById(id); if (!d) return; log('printed', d.number, 'click'); openDoc((DT[d.doc_type] || '') + ' ' + d.number, docHtml(d)); };
   function payUrl(t) { return location.href.replace(/dashboard\.html.*$/, 'pay.html').replace(/#.*$/, '') + '?i=' + t; }
@@ -732,7 +772,7 @@
   window.finPrintStatement = function (who) {
     var mine = openInv().filter(function (d) { return party(d) === who; }), c = S().company || {};
     log('statement printed', who, 'click');
-    openDoc('Statement ' + who, sheet(brandHead('STATEMENT', esc(who)) + '<div style="padding:20px 22px 22px"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">' + coBlock() + metaTbl([['Customer', esc(who)], ['Customer no.', esc(custNo(who))], ['Printed', todayS()]]) + '</div><table style="width:100%;border-collapse:collapse"><tr><th>Invoice</th><th>Date</th><th>Due</th><th class="n">Total</th><th class="n">Balance</th></tr>' + mine.map(function (d) { return '<tr><td>' + esc(d.number) + '</td><td>' + d10(d.issued_at) + '</td><td>' + esc(dueOf(d)) + '</td><td class="n">' + n(d.total).toFixed(2) + '</td><td class="n">' + bal(d).toFixed(2) + '</td></tr>'; }).join('') + '<tr class="inv-tot g"><td colspan="4"><b>Total open</b></td><td class="n"><b>' + mine.reduce(function (s, d) { return s + bal(d); }, 0).toFixed(2) + '</b></td></tr></table>' + docFoot() + '</div>'));
+    openDoc('Statement ' + who, sheet(brandHead('Statement', 'Open invoices', '<div class="no" style="font-weight:500">Printed ' + todayS() + '</div>') + '<div class="cols">' + coBlock() + '<div class="col"><div class="k">Statement for</div><b>' + esc(who) + '</b>' + (custNo(who) ? '<div>Customer no. <span style="font-weight:700;color:#123c56">' + esc(custNo(who)) + '</span></div>' : '') + '</div></div>' + '<table class="st"><tr><th>Invoice</th><th>Date</th><th>Due</th><th class="n">Total</th><th class="n">Balance</th></tr>' + mine.map(function (d) { return '<tr><td>' + esc(d.number) + '</td><td>' + d10(d.issued_at) + '</td><td>' + esc(dueOf(d)) + '</td><td class="n">' + n(d.total).toFixed(2) + '</td><td class="n">' + bal(d).toFixed(2) + '</td></tr>'; }).join('') + '<tr class="g"><td colspan="4"><b>Total open</b></td><td class="n"><b>' + mine.reduce(function (s, d) { return s + bal(d); }, 0).toFixed(2) + '</b></td></tr></table>' + docFoot()));
   };
   window.finStatementGo = function (who, btn) { var to = val('fs-to').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { alertErr('Enter a valid email address.'); return; } busy(btn, true); sendItems([{ template: 'statement', party: who, to: to }], 'statement').then(function (r) { busy(btn, false); if (r && r.ok) closeDlg(); }); };
   function templatesView() {
@@ -1212,12 +1252,12 @@
   window.finCustPrint = function () {
     var c = custBy(F.cust); if (!c) return; var R = custRange(), s = stmt(c, R.from, R.to), co = S().company || {}, f = function (v) { return n(v).toFixed(2); };
     log('statement printed', c.name, 'click');
-    openDoc('Statement ' + c.name, sheet(brandHead('STATEMENT OF ACCOUNT', esc(R.from) + ' to ' + esc(R.to)) + '<div style="padding:20px 22px 22px"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">' + coBlock() + metaTbl([['Period', esc(R.from) + ' to ' + esc(R.to)], ['Customer no.', esc(c.no || '')], ['Printed', todayS()]]) + '</div>' +
-      '<div style="margin:16px 0;padding:10px 12px;background:#f8f4ea;border-radius:8px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div class="muted">To</div><b>' + esc(c.name) + '</b>' + (c.no ? '<div>Customer no. ' + esc(c.no) + '</div>' : '') + (c.vat ? '<div>VAT / MOF no. ' + esc(c.vat) + '</div>' : '') + '<div>' + esc(c.address) + '</div><div>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div>' +
-      '<table style="width:260px"><tr><td>Opening balance</td><td class="n">' + f(s.open) + '</td></tr><tr><td>Invoiced</td><td class="n">' + f(s.invoiced) + '</td></tr><tr><td>Credit notes</td><td class="n">' + f(-s.credits) + '</td></tr><tr><td>Payments received</td><td class="n">' + f(-s.paid) + '</td></tr>' + (s.refunds ? '<tr><td>Refunds</td><td class="n">' + f(s.refunds) + '</td></tr>' : '') + '<tr><td><b>' + (s.close < 0 ? 'Credit balance' : 'Balance due') + '</b></td><td class="n"><b>' + f(s.close) + '</b></td></tr></table></div>' +
-      '<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left">Date</th><th style="text-align:left">Transaction</th><th style="text-align:left">Details</th><th class="n">Amount</th><th class="n">Payments</th><th class="n">Balance</th></tr><tr><td>' + esc(R.from) + '</td><td colspan="4"><b>Opening balance</b></td><td class="n">' + f(s.open) + '</td></tr>' +
-      s.rows.map(function (e) { return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.kind) + ' ' + esc(e.ref || '') + '</td><td class="muted">' + esc(e.detail) + '</td><td class="n">' + (e.amt > 0 ? f(e.amt) : '') + '</td><td class="n">' + (e.amt < 0 ? f(-e.amt) : '') + '</td><td class="n">' + f(e.bal) + '</td></tr>'; }).join('') +
-      '<tr class="inv-tot g"><td colspan="5"><b>' + (s.close < 0 ? 'Credit balance' : 'Balance due') + ' on ' + esc(R.to) + '</b></td><td class="n"><b>' + f(s.close) + '</b></td></tr></table>' + docFoot() + '</div>'));
+    var toCol = '<div class="col"><div class="k">Statement for</div><b>' + esc(c.name) + '</b>' + (c.no ? '<div>Customer no. <span style="font-weight:700;color:#123c56">' + esc(c.no) + '</span></div>' : '') + (c.vat ? '<div>VAT / MOF no. ' + esc(c.vat) + '</div>' : '') + (c.address ? '<div>' + esc(c.address) + '</div>' : '') + (c.phone ? '<div>' + esc(c.phone) + '</div>' : '') + (c.email ? '<div>' + esc(c.email) + '</div>' : '') + '</div>';
+    var sumCol = '<div class="col"><div class="k">Summary</div><table class="meta"><tr><td>Opening balance</td><td>' + f(s.open) + '</td></tr><tr><td>Invoiced</td><td>' + f(s.invoiced) + '</td></tr><tr><td>Credit notes</td><td>' + f(-s.credits) + '</td></tr><tr><td>Payments received</td><td>' + f(-s.paid) + '</td></tr>' + (s.refunds ? '<tr><td>Refunds</td><td>' + f(s.refunds) + '</td></tr>' : '') + '<tr><td style="font-weight:700;color:#123c56">' + (s.close < 0 ? 'Credit balance' : 'Balance due') + '</td><td>' + f(s.close) + '</td></tr></table></div>';
+    openDoc('Statement ' + c.name, sheet(brandHead('Statement of Account', esc(R.from) + '  to  ' + esc(R.to), '<div class="no" style="font-weight:500">Printed ' + todayS() + '</div>') + '<div class="cols">' + coBlock() + toCol + sumCol + '</div>' +
+      '<table class="st"><tr><th>Date</th><th>Transaction</th><th>Details</th><th class="n">Amount</th><th class="n">Payments</th><th class="n">Balance</th></tr><tr><td>' + esc(R.from) + '</td><td colspan="4"><b>Opening balance</b></td><td class="n">' + f(s.open) + '</td></tr>' +
+      s.rows.map(function (e) { return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.kind) + ' ' + esc(e.ref || '') + '</td><td style="color:#64808e">' + esc(e.detail) + '</td><td class="n">' + (e.amt > 0 ? f(e.amt) : '') + '</td><td class="n">' + (e.amt < 0 ? f(-e.amt) : '') + '</td><td class="n">' + f(e.bal) + '</td></tr>'; }).join('') +
+      '<tr class="g"><td colspan="5">' + (s.close < 0 ? 'Credit balance' : 'Balance due') + ' on ' + esc(R.to) + '</td><td class="n">' + f(s.close) + '</td></tr></table>' + docFoot()));
   };
   window.finStatementMail = function () { var c = custBy(F.cust); if (c) finStatement(c.name); };
 

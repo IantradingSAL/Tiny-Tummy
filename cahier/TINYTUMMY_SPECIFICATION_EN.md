@@ -855,13 +855,14 @@ itself. Tabs:
   digits are set in Settings → Document numbering (row *Customer*, never
   restarts).
 - **Document layout**: invoices, credit notes, proformas and statements
-  share one layout, on screen and printed (A4, Save as PDF): a navy band
-  with the Tiny Tummy logo and the document title, the company details,
-  number, dates, order, reference and customer number, a status stamp
-  (Paid, Part paid, Unpaid, Cancelled, Void), the bill-to block next to an
-  Amount due box, a lines table with aligned columns, the totals with VAT
-  per rate, and a footer with the company line. A proforma says it is not
-  a tax invoice.
+  share one light layout, on screen and printed (A4, Save as PDF): the Tiny
+  Tummy logo on white with the document title, number and a status badge
+  (Paid, Part paid, Unpaid, Overdue, Cancelled, Void); a green rule; three
+  columns From / Bill to (with the customer number) / Details (number,
+  dates, order, reference); a lines table with aligned columns; the
+  thank-you line and payment instruction next to the totals (Total in a
+  navy bar, Balance due highlighted); a footer with the company line. A
+  proforma says it is a quote, not a tax invoice.
 - **Customers**: one line per customer (grouped by name, orders included) with
   invoiced, credit notes, received, unused credits, overdue, receivables
   and last activity (filters: has a balance, overdue, unused credit, no
@@ -951,7 +952,8 @@ itself. Tabs:
 - Invoices paid by card: Pay link per tax invoice (permanent link, copy or WhatsApp), public pay page pay.html, payment through MontyPay's hosted Checkout with signed notifications that mark the invoice paid, status check as a safety net, refunds and voids followed; payment status, Payment filter and Unpaid tile in Analytics → Invoices; Paid / Not paid for money received another way; card-payment settings; Ask me answers "unpaid" (04/12/2026, #33).
 - Online-store orders count as invoices in Finance (Invoices, Customers, statement of account, receivables), paid or still to collect from the store's payment status; Tax invoice from an order; the order picker reads the stored order fields (04/12/2026, #34).
 - Customer numbers CU-000001… (new table tt_fin_customers, given once, oldest first, never reused), shown in Customers, the customer page, statements and printed invoices; Customer row in Document numbering; Ask me opens a customer by number (04/12/2026, #35).
-- Invoices, credit notes, proformas and statements in one branded layout with the logo (header band, details, status stamp, Amount due box, aligned lines table, totals, footer), on screen and printed; the credit-note note explains the accounts in plain words (04/12/2026, #35).
+- Invoices, credit notes, proformas and statements in one light branded layout with the logo on white (status badge, From / Bill to / Details columns, aligned lines table, totals with Balance due, footer), on screen and printed; the credit-note note explains the accounts in plain words (04/12/2026, #35).
+- Document layout redesigned: lighter page with the logo on white, status badge, three info columns, totals card (04/12/2026, #36).
 
 - Online store connected: Shopify orders, customers and products synced every 30 minutes into the new page Sales → Shopify Store, with List views (search, filters, sortable columns, totals, CSV, saved views), tiles and Sync now (01/12/2026, #16).
 - New permission *Shopify store* (manager by default) and staff access code; Shopify key kept on the server, expiring and renewed automatically, calls allowed only from the server's network (01/12/2026, #16).
