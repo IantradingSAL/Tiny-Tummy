@@ -15,7 +15,7 @@
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   var F = { b: null, st: null, sh: null, loading: false, err: '', tab: lsGet(K_TAB) || 'overview', sub: lsGet(K_SUB) || 'journal', theme: lsGet(K_THEME) || 'light',
-    hide: {}, jMonth: '', ledger: '', closeMonth: '', payMonth: '', bucket: '', tpl: 'reminder1', sel: {}, pl: 'fy' };
+    hide: {}, cust: '', cSub: 'tx', cFrom: '', cTo: '', jMonth: '', ledger: '', closeMonth: '', payMonth: '', bucket: '', tpl: 'reminder1', sel: {}, pl: 'fy' };
 
   /* ── styles (scoped to .fin; dark theme with the circular reveal) ── */
   (function css() {
@@ -24,7 +24,7 @@
       '.fin.dark{--f-bg:#0f1d26;--f-card:#172a36;--f-ink:#e8f1f4;--f-soft:#9db4bf;--f-line:#2a4250;--f-chip:#20384a;background:var(--f-bg);color:var(--f-ink);border-radius:18px;padding:16px;margin:-6px}' +
       '.fin.dark .panel,.fin.dark .kpi,.fin.dark table.t,.fin.dark .tl-bar select,.fin.dark input,.fin.dark select,.fin.dark textarea{background:var(--f-card);color:var(--f-ink);border-color:var(--f-line)}.fin.dark h1,.fin.dark h2,.fin.dark h3,.fin.dark th,.fin.dark .kpi .v{color:var(--f-ink)}.fin.dark .muted,.fin.dark .sub{color:var(--f-soft)}.fin.dark td{border-color:var(--f-line)}' +
       '.fin .pagehead{align-items:flex-start}.fin-head-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fin-fy{background:var(--f-chip);border-radius:99px;padding:5px 12px;font-size:.82rem;font-weight:700}' +
-      '.fin-theme{width:38px;height:38px;border-radius:50%;border:1px solid var(--f-line);background:var(--f-card);cursor:pointer;display:grid;place-items:center;color:var(--f-ink)}.fin-theme svg{width:18px;height:18px}.fin.dark .u-tabs{background:#20384a}.fin.dark .u-tabs button{color:var(--f-soft)}.fin.dark .u-tabs button.on{background:var(--f-card);color:var(--f-ink)}.fin.dark .btn.o{background:transparent;color:var(--f-ink);border-color:var(--f-line)}.fin.dark .fin-note{background:#1d3442;border-color:#2a4250;color:var(--f-ink)}.fin.dark .fin-note.warn{background:#3a3020;border-color:#5a4a28}.fin.dark .fin-chip.ok{background:#1f4a3c;color:#9be0c4}.fin.dark .fin-chip.warn{background:#4a3a1a;color:#f5cf86}.fin.dark .fin-chip.bad{background:#4a2224;color:#f2a8a8}' +
+      '.fin-theme{width:38px;height:38px;border-radius:50%;border:1px solid var(--f-line);background:var(--f-card);cursor:pointer;display:grid;place-items:center;color:var(--f-ink)}.fin-theme svg{width:18px;height:18px}.fin.dark .u-tabs{background:#20384a}.fin.dark .u-tabs button{color:var(--f-soft)}.fin.dark .u-tabs button.on{background:var(--f-card);color:var(--f-ink)}.fin.dark .btn.o{background:transparent;color:var(--f-ink);border-color:var(--f-line)}.fin.dark .fin-note{background:#1d3442;border-color:#2a4250;color:var(--f-ink)}.fin.dark .fin-note.warn{background:#3a3020;border-color:#5a4a28}.fin.dark .fin-chip.ok{background:#1f4a3c;color:#9be0c4}.fin.dark .fin-chip.warn{background:#4a3a1a;color:#f5cf86}.fin.dark .fin-chip.bad{background:#4a2224;color:#f2a8a8}.fin.dark table.t tbody tr:nth-child(even) td{background:#1b3140}.fin.dark table.t tbody tr:hover td{background:#22404f}.fin.dark table.t td{color:var(--f-ink)}' +
       '::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}' +
       '.fin-tabs{flex-wrap:wrap;margin-bottom:16px}.fin-sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.fin-sub button{border:1px solid var(--f-line);background:var(--f-card);color:var(--f-ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}.fin-sub button.on{background:var(--f-acc);border-color:var(--f-acc);color:#fff}' +
       '.fin-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-bottom:16px}' +
@@ -600,7 +600,7 @@
         { k: 'bal', l: 'Balance', num: true, html: function (d) { return '<b>' + m$(bal(d)) + '</b>' + (n(d.amount_paid) ? '<div class="muted" style="font-size:.74rem">of ' + m$(d.total) + '</div>' : ''); }, sort: bal },
         { k: 'last', l: 'Last email', html: function (d) { var e = lastMail(d); return e ? esc(((TPL[e.template] || {}).label || e.template)) + '<div class="muted" style="font-size:.74rem">' + d10(e.created_at) + '</div>' : '<span class="muted">none</span>'; } },
         { k: 'next', l: 'Next step', html: function (d) { return chip((TPL[suggestTpl(d)] || {}).label || suggestTpl(d), suggestTpl(d) === 'reminder3' ? 'bad' : suggestTpl(d) === 'invoice' ? 'blue' : 'warn'); } },
-        { k: 'a', l: '', csv: false, sortable: false, html: function (d) { var b = d.bill_to || {}; return '<div class="fin-acts">' + (b.email ? '<button onclick="event.stopPropagation();finSendOne(' + d.id + ')">Email</button>' : '') + (b.phone ? '<button onclick="event.stopPropagation();finWa(' + d.id + ')">WhatsApp</button>' : '') + '<button onclick="event.stopPropagation();finReceipt(' + d.id + ')">Payment</button><button onclick="event.stopPropagation();finStatement(\'' + q(party(d)) + '\')">Statement</button></div>'; } }],
+        { k: 'a', l: '', csv: false, sortable: false, html: function (d) { var b = d.bill_to || {}; return '<div class="fin-acts">' + (b.email ? '<button onclick="event.stopPropagation();finSendOne(' + d.id + ')">Email</button>' : '') + (b.phone ? '<button onclick="event.stopPropagation();finWa(' + d.id + ')">WhatsApp</button>' : '') + '<button onclick="event.stopPropagation();finReceipt(' + d.id + ')">Payment</button><button onclick="event.stopPropagation();finCust(\'' + q(party(d)) + '\')">Customer</button></div>'; } }],
       foot: function (r) { return '<tr><th colspan="5">' + r.length + ' open invoice(s)</th><th class="num">' + m$(r.reduce(function (s, d) { return s + bal(d); }, 0)) + '</th><th colspan="3"></th></tr>'; },
       onRow: function (d) { return 'finView(' + d.id + ')'; }, empty: 'Nothing to collect. Well done.' });
     var picked = Object.keys(F.sel).filter(function (k) { return F.sel[k]; }).length;
@@ -836,13 +836,22 @@
   window.finLock = function (d) { if (!confirm('Lock the books before ' + d + '? No entry can be posted earlier afterwards (a super admin can move the date in Settings).')) return; var f = Object.assign({}, S().fiscal || {}, { lock_before: d }); saveSetting('fiscal', f, 'books locked before ' + d); };
 
   /* ═════ PAYROLL ═════ */
+  function nssfOf(P, gross) {
+    var base = n(P.nssf_ceiling) > 0 ? Math.min(gross, n(P.nssf_ceiling)) : gross;
+    var f = function (mode, pct, flat) { return mode === 'flat' ? r2(flat) : r2(base * n(pct) / 100); };
+    return { ee: f(P.nssf_employee_mode, P.nssf_employee_pct, P.nssf_employee_flat), er: f(P.nssf_employer_mode, P.nssf_employer_pct, P.nssf_employer_flat) };
+  }
+  function nssfLabel(P) {
+    var one = function (mode, pct, flat) { return mode === 'flat' ? m$(flat) + ' flat' : n(pct) + '%'; };
+    return 'NSSF ' + one(P.nssf_employee_mode, P.nssf_employee_pct, P.nssf_employee_flat) + ' employee · ' + one(P.nssf_employer_mode, P.nssf_employer_pct, P.nssf_employer_flat) + ' employer' + (n(P.nssf_ceiling) > 0 ? ' · % on salary up to ' + m$(P.nssf_ceiling) : '');
+  }
   function payrollTab() {
     var k = F.payMonth || prevMonth(), P = S().payroll || {}, staff = (typeof store === 'function' ? store('staff').all() : []).filter(function (u) { return u.active !== false; });
     var hist = (F.b && F.b.payroll) || [], last = {}; hist.slice().reverse().forEach(function (p) { if (p.status === 'posted') last[p.employee] = p; });
     var done = {}; hist.forEach(function (p) { if (p.month === k && p.status === 'posted') done[p.employee] = p; });
     var rows = staff.map(function (u) { var l = last[u.name] || {}, d = done[u.name]; return '<tr data-emp="' + esc(u.name) + '" data-role="' + esc(u.role || '') + '"' + (d ? ' class="muted"' : '') + '><td><b>' + esc(u.name) + '</b><div class="muted" style="font-size:.75rem">' + esc(u.role || '') + '</div></td>' +
       (d ? '<td class="n">' + m$(d.gross) + '</td><td class="n">' + m$(d.allowances) + '</td><td class="n">' + n(d.hours) + '</td><td class="n">' + m$(d.other_deductions) + '</td><td class="n">' + m$(d.nssf_employee) + '</td><td class="n">' + m$(d.nssf_employer) + '</td><td class="n"><b>' + m$(d.net) + '</b></td><td>' + chip('Paid', 'ok') + '</td>'
-        : '<td><input class="fin-in u" data-f="gross" type="number" step="0.01" value="' + (l.gross || '') + '" oninput="finPayCalc()"></td><td><input class="fin-in u" data-f="allowances" type="number" step="0.01" value="' + (l.allowances || '') + '" oninput="finPayCalc()"></td><td><input class="fin-in q" data-f="hours" type="number" step="0.5" value="' + (l.hours || '') + '"></td><td><input class="fin-in u" data-f="other_deductions" type="number" step="0.01" value="" oninput="finPayCalc()"></td><td class="n" data-ee></td><td class="n" data-er></td><td class="n" data-net></td><td><input type="checkbox" data-f="on"' + (l.gross ? ' checked' : '') + ' onchange="finPayCalc()" aria-label="Include"></td>') + '</tr>'; }).join('');
+        : '<td><input class="fin-in u" data-f="gross" type="number" step="0.01" value="' + (l.gross || '') + '" oninput="finPayCalc()"></td><td><input class="fin-in u" data-f="allowances" type="number" step="0.01" value="' + (l.allowances || '') + '" oninput="finPayCalc()"></td><td><input class="fin-in q" data-f="hours" type="number" step="0.5" value="' + (l.hours || '') + '"></td><td><input class="fin-in u" data-f="other_deductions" type="number" step="0.01" value="" oninput="finPayCalc()"></td><td><input class="fin-in u" data-f="nssf_employee" type="number" step="0.01" placeholder="auto" title="Leave empty for the rule in Settings, or type this person’s amount" oninput="finPayCalc()"></td><td><input class="fin-in u" data-f="nssf_employer" type="number" step="0.01" placeholder="auto" title="Leave empty for the rule in Settings, or type this person’s amount" oninput="finPayCalc()"></td><td class="n" data-net></td><td><input type="checkbox" data-f="on"' + (l.gross ? ' checked' : '') + ' onchange="finPayCalc()" aria-label="Include"></td>') + '</tr>'; }).join('');
     setTimeout(function () { if (window.finPayCalc) finPayCalc(); }, 0);
     var list = ttList({ id: 'fin-payroll', page: 'finance', rows: hist, search: function (p) { return p.employee + ' ' + p.role + ' ' + p.month; }, ph: 'Search employee, month…',
       filters: [{ k: 'm', l: 'Month', opts: lastMonths(12).reverse().map(function (x) { return [x, mLabel(x)]; }), test: function (p, v) { return p.month === v; } }, { k: 'st', l: 'Status', opts: [['posted', 'Posted'], ['reversed', 'Reversed']], test: function (p, v) { return p.status === v; } }],
@@ -852,23 +861,25 @@
         { k: 's', l: 'Status', html: function (p) { return p.status === 'posted' ? chip('Posted', 'ok') : chip('Reversed', 'mut'); } }, { k: 'a', l: '', csv: false, sortable: false, html: function (p) { return p.status === 'posted' ? '<div class="fin-acts"><button onclick="event.stopPropagation();finPayRev(' + p.id + ')">Reverse</button></div>' : ''; } }],
       foot: function (r) { var p = r.filter(function (x) { return x.status === 'posted'; }); return '<tr><th colspan="2">' + p.length + ' posted</th><th class="num">' + m$(p.reduce(function (s, x) { return s + n(x.gross); }, 0)) + '</th><th></th><th></th><th class="num">' + m$(p.reduce(function (s, x) { return s + n(x.nssf_employer); }, 0)) + '</th><th class="num">' + m$(p.reduce(function (s, x) { return s + n(x.net); }, 0)) + '</th><th class="num">' + m$(p.reduce(function (s, x) { return s + n(x.gross) + n(x.allowances) + n(x.nssf_employer); }, 0)) + '</th><th colspan="2"></th></tr>'; },
       empty: 'No salary posted yet.' });
-    return '<div class="fin-bar"><label style="display:flex;gap:6px;align-items:center;font-weight:700">Month <select class="fin-in" style="width:auto" onchange="finSet(\'payMonth\',this.value)">' + lastMonths(12).reverse().map(function (m) { return '<option value="' + m + '"' + (m === k ? ' selected' : '') + '>' + mLabel(m) + '</option>'; }).join('') + '</select></label><span class="sp"></span><span class="muted" style="font-size:.82rem">NSSF ' + n(P.nssf_employee_pct) + '% employee · ' + n(P.nssf_employer_pct) + '% employer · paid from ' + esc(accName(P.default_paid_from || '5120')) + ' (Settings → Payroll)</span></div>' +
+    return '<div class="fin-bar"><label style="display:flex;gap:6px;align-items:center;font-weight:700">Month <select class="fin-in" style="width:auto" onchange="finSet(\'payMonth\',this.value)">' + lastMonths(12).reverse().map(function (m) { return '<option value="' + m + '"' + (m === k ? ' selected' : '') + '>' + mLabel(m) + '</option>'; }).join('') + '</select></label><span class="sp"></span><span class="muted" style="font-size:.82rem">' + esc(nssfLabel(P)) + ' · paid from ' + esc(accName(P.default_paid_from || '5120')) + ' (Settings → Payroll)</span></div>' +
       panel(ic('users') + ' Salaries · ' + mLabel(k), '<div class="tbl-scroll"><table class="fin-lines" id="fp-rows"><thead><tr><th>Employee</th><th>Gross salary</th><th>Allowances</th><th>Hours</th><th>Other deductions</th><th class="n">NSSF employee</th><th class="n">NSSF employer</th><th class="n">Net to pay</th><th>Include</th></tr></thead><tbody>' + (rows || '<tr><td colspan="9" class="muted">No staff in Team & Access.</td></tr>') + '</tbody></table></div>' +
         '<p id="fp-tot" class="fin-mono" style="margin-top:8px"></p><p style="display:flex;gap:8px;justify-content:flex-end"><button class="btn p" onclick="finPayPost(\'' + k + '\',this)">' + ic('check') + ' Post salaries for ' + mLabel(k) + '</button></p>',
-        'Staff from Team & Access; amounts start from each person’s last salary. Posting writes Dr 6410 salaries + 6450 employer NSSF / Cr 4310 NSSF payable + the paying account. Labour cost feeds Performance.') + list;
+        'Staff from Team & Access; amounts start from each person’s last salary. NSSF follows Settings → Payroll (% or flat); type an amount in an NSSF cell to use it for that person this month. Posting writes Dr 6410 salaries + 6450 employer NSSF / Cr 4310 NSSF payable + the paying account. Labour cost feeds Performance.') + list;
   }
   window.finPayCalc = function () {
     var P = S().payroll || {}, tg = 0, tn = 0, tc = 0;
     document.querySelectorAll('#fp-rows tbody tr[data-emp]').forEach(function (tr) {
       var g = function (f) { var e = tr.querySelector('[data-f="' + f + '"]'); return e ? (e.type === 'checkbox' ? e.checked : n(e.value)) : null; }; if (g('gross') === null) return;
-      var gr = g('gross'), al = g('allowances'), ee = r2(gr * n(P.nssf_employee_pct) / 100), er = r2(gr * n(P.nssf_employer_pct) / 100), net = r2(gr + al - ee - g('other_deductions'));
-      tr.querySelector('[data-ee]').textContent = ee.toFixed(2); tr.querySelector('[data-er]').textContent = er.toFixed(2); tr.querySelector('[data-net]').innerHTML = '<b>' + net.toFixed(2) + '</b>';
+      var gr = g('gross'), al = g('allowances'), auto = nssfOf(P, gr), ie = tr.querySelector('[data-f="nssf_employee"]'), ir = tr.querySelector('[data-f="nssf_employer"]');
+      ie.placeholder = auto.ee.toFixed(2); ir.placeholder = auto.er.toFixed(2);
+      var ee = ie.value !== '' ? r2(ie.value) : auto.ee, er = ir.value !== '' ? r2(ir.value) : auto.er, net = r2(gr + al - ee - g('other_deductions'));
+      tr.querySelector('[data-net]').innerHTML = '<b>' + net.toFixed(2) + '</b>';
       if (g('on') && gr + al > 0) { tg += gr + al; tn += net; tc += gr + al + er; }
     });
     var t = document.getElementById('fp-tot'); if (t) t.innerHTML = 'Selected: gross ' + m$(tg) + ' · net to pay <b>' + m$(tn) + '</b> · total employer cost <b>' + m$(tc) + '</b>';
   };
   window.finPayPost = function (k, btn) {
-    var rows = Array.prototype.map.call(document.querySelectorAll('#fp-rows tbody tr[data-emp]'), function (tr) { var g = function (f) { var e = tr.querySelector('[data-f="' + f + '"]'); return e ? (e.type === 'checkbox' ? e.checked : e.value) : null; }; if (g('gross') === null || !g('on')) return null; return { employee: tr.dataset.emp, role: tr.dataset.role, gross: n(g('gross')), allowances: n(g('allowances')), hours: n(g('hours')), other_deductions: n(g('other_deductions')) }; }).filter(function (r) { return r && r.gross + r.allowances > 0; });
+    var rows = Array.prototype.map.call(document.querySelectorAll('#fp-rows tbody tr[data-emp]'), function (tr) { var g = function (f) { var e = tr.querySelector('[data-f="' + f + '"]'); return e ? (e.type === 'checkbox' ? e.checked : e.value) : null; }; if (g('gross') === null || !g('on')) return null; return { employee: tr.dataset.emp, role: tr.dataset.role, gross: n(g('gross')), allowances: n(g('allowances')), hours: n(g('hours')), other_deductions: n(g('other_deductions')), nssf_employee: g('nssf_employee') === '' ? undefined : n(g('nssf_employee')), nssf_employer: g('nssf_employer') === '' ? undefined : n(g('nssf_employer')) }; }).filter(function (r) { return r && r.gross + r.allowances > 0; });
     if (!rows.length) { toast('Tick at least one person with a salary'); return; }
     if (!confirm('Post ' + rows.length + ' salary line(s) for ' + mLabel(k) + '?')) return; busy(btn, true);
     act('payroll_post', { month: k, rows: rows }, function (d) { toast((d.rows || []).length + ' salary line(s) posted'); }, 'payroll posted').then(function () { busy(btn, false); });
@@ -905,6 +916,12 @@
   function saveSetting(key, value, label) { return act('save_settings', { key: key, value: value }, function () { toast('Saved'); }, label || 'settings saved: ' + key); }
   function fld(id, label, v, type, hint, extra) { return '<label>' + label + (hint ? ' <small>' + hint + '</small>' : '') + '<input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></label>'; }
   function cb(id, label, on) { return '<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> ' + label + '</label>'; }
+  function nssfRow(k, label, hint, mode, pct, flat) {
+    var flatOn = mode === 'flat';
+    return '<div class="fin-r3" style="align-items:end"><label>' + label + ' <small>' + hint + '</small><select id="py-' + k + '-m" onchange="finNssfMode(\'' + k + '\')"><option value="pct"' + (flatOn ? '' : ' selected') + '>Percentage of salary</option><option value="flat"' + (flatOn ? ' selected' : '') + '>Flat amount per person</option></select></label>' +
+      '<label id="py-' + k + '-pl"' + (flatOn ? ' style="display:none"' : '') + '>Rate (%)<input id="py-' + k + '" type="number" step="0.01" min="0" value="' + n(pct) + '"></label><label id="py-' + k + '-fl"' + (flatOn ? '' : ' style="display:none"') + '>Amount per month ($)<input id="py-' + k + '-f" type="number" step="0.01" min="0" value="' + n(flat) + '"></label></div>';
+  }
+  window.finNssfMode = function (k) { var f = val('py-' + k + '-m') === 'flat'; document.getElementById('py-' + k + '-pl').style.display = f ? 'none' : ''; document.getElementById('py-' + k + '-fl').style.display = f ? '' : 'none'; };
   function settingsTab() {
     var s = S(), c = s.company || {}, fs = s.fiscal || {}, R = s.rules || {}, T = s.tax || {}, E = s.email || {}, P = s.payroll || {}, Pay = s.payments || {}, NB = s.numbering || {}, nx = (F.b && F.b.next) || {};
     var fy = fyRange(), ready = F.st && F.st.montypay && F.st.montypay.ready;
@@ -928,8 +945,9 @@
       '<div class="fin-2e">' +
       panel(ic('mail') + ' Email', '<div class="fin-f">' + (F.b && F.b.email_ready ? note('Email service connected.') : note('Sending needs the <code>BREVO_API_KEY</code> secret on the server and a verified sender address.', 'warn')) + '<div class="fin-r2">' + fld('em-n', 'Sender name', E.sender_name) + fld('em-e', 'Sender email', E.sender_email, 'email', 'verified in Brevo') + '</div>' + fld('em-r', 'Reply-to', E.reply_to, 'email') +
         fld('em-d', 'Reminder days after due date (1st, 2nd, final)', (E.reminder_days || [3, 10, 30]).join(', '), 'text', 'e.g. 3, 10, 30') + '<p class="muted" style="font-size:.8rem">Texts of the emails: Collections → Email templates.</p>' + btn('finSaveEmail()') + '</div>') +
-      panel(ic('users') + ' Payroll', '<div class="fin-f"><div class="fin-r2">' + fld('py-ee', 'NSSF employee (%)', P.nssf_employee_pct, 'number') + fld('py-er', 'NSSF employer (%)', P.nssf_employer_pct, 'number') + '</div><label>Salaries paid from<select id="py-from">' + accOpts(P.default_paid_from || '5120', function (a) { return /^5/.test(a.code); }) + '</select></label>' +
-        '<p class="muted" style="font-size:.8rem">Check the NSSF rates and ceilings with your accountant (they change by decree). Put fixed amounts per person in Payroll if needed.</p>' + btn('finSavePayroll()') + '</div>') + '</div>' +
+      panel(ic('users') + ' Payroll', '<div class="fin-f">' + nssfRow('ee', 'NSSF employee share', 'taken from the salary', P.nssf_employee_mode, P.nssf_employee_pct, P.nssf_employee_flat) + nssfRow('er', 'NSSF employer share', 'paid by the company on top', P.nssf_employer_mode, P.nssf_employer_pct, P.nssf_employer_flat) +
+        fld('py-cap', 'Salary ceiling for the % (monthly)', n(P.nssf_ceiling) || '', 'number', 'empty = no ceiling; the % is taken on the salary up to this amount', ' step="0.01" min="0"') + '<label>Salaries paid from<select id="py-from">' + accOpts(P.default_paid_from || '5120', function (a) { return /^5/.test(a.code); }) + '</select></label>' +
+        '<p class="muted" style="font-size:.8rem">Check the NSSF rates and ceilings with your accountant (they change by decree). Each share is a % of the salary or a flat amount; one person’s amount can also be typed in Payroll for a month.</p>' + btn('finSavePayroll()') + '</div>') + '</div>' +
       panel(ic('cash') + ' Card payments (MontyPay pay link)', '<div class="fin-f">' + (ready ? note('MontyPay keys are set on the server. Notification URL: <code>' + esc(F.st.montypay.notify_url || '') + '</code>') : note('MontyPay keys are not set on the server yet (secrets MONTYPAY_CHECKOUT_URL, MONTYPAY_MERCHANT_KEY, MONTYPAY_PASSWORD).', 'warn')) +
         cb('cp-on', 'Customers can pay invoices by card on the pay link', !!Pay.card_enabled) + '<label>Signature digest<select id="cp-dg"><option value="md5"' + (Pay.digest !== 'sha256' ? ' selected' : '') + '>MD5 (MontyPay default)</option><option value="sha256"' + (Pay.digest === 'sha256' ? ' selected' : '') + '>SHA-256</option></select></label>' + fld('cp-wn', 'Other ways to pay (shown on the pay page)', Pay.whish_note, 'text', 'e.g. Whish to 70 xxx xxx') + btn('finSavePay()') + '</div>');
   }
@@ -961,11 +979,161 @@
   };
   window.finSaveMethods = function () { saveSetting('methods', (S().methods || []).map(function (m, i) { return { code: m.code, label: val('me-l-' + i) || m.label, account: val('me-a-' + i) || m.account, fee_pct: n(val('me-f-' + i)), enabled: val('me-e-' + i) }; })); };
   window.finSaveEmail = function () { var d = String(val('em-d')).split(/[^0-9]+/).map(Number).filter(function (x) { return x > 0; }).slice(0, 3); while (d.length < 3) d.push((d[d.length - 1] || 0) + 10); saveSetting('email', Object.assign({}, S().email, { sender_name: val('em-n'), sender_email: val('em-e'), reply_to: val('em-r'), reminder_days: d })); };
-  window.finSavePayroll = function () { saveSetting('payroll', Object.assign({}, S().payroll, { nssf_employee_pct: n(val('py-ee')), nssf_employer_pct: n(val('py-er')), default_paid_from: val('py-from') })); };
+  window.finSavePayroll = function () { saveSetting('payroll', Object.assign({}, S().payroll, { nssf_employee_mode: val('py-ee-m'), nssf_employee_pct: n(val('py-ee')), nssf_employee_flat: n(val('py-ee-f')), nssf_employer_mode: val('py-er-m'), nssf_employer_pct: n(val('py-er')), nssf_employer_flat: n(val('py-er-f')), nssf_ceiling: n(val('py-cap')), default_paid_from: val('py-from') })); };
   window.finSavePay = function () { saveSetting('payments', Object.assign({}, S().payments, { card_enabled: val('cp-on'), digest: val('cp-dg'), whish_note: val('cp-wn') })); };
 
+  /* ═════ CUSTOMERS (one page per customer: transactions, payments, unused credits, statement of account) ═════ */
+  function ckey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function allocated(r) { return r2((r.allocations || []).reduce(function (s, a) { return s + n(a.amount); }, 0)); }
+  function unusedOf(r) { return r.status === 'posted' && r.kind === 'receipt' ? Math.max(0, r2(n(r.amount) - allocated(r))) : 0; }
+  function customers() {
+    var m = {};
+    var get = function (name) { var k = ckey(name); if (!k) return null; if (!m[k]) m[k] = { key: k, name: String(name).trim(), email: '', phone: '', vat: '', address: '', docs: [], recs: [], last: '' }; return m[k]; };
+    docs().forEach(function (d) {
+      if (d.status === 'void') return; var c = get(party(d)); if (!c) return; var b = d.bill_to || {};
+      c.docs.push(d); c.email = c.email || b.email || ''; c.phone = c.phone || b.phone || ''; c.vat = c.vat || b.vat_no || ''; c.address = c.address || b.address || '';
+      if (d10(d.issued_at) > c.last) c.last = d10(d.issued_at);
+    });
+    ((F.b && F.b.receipts) || []).forEach(function (r) { if (r.status !== 'posted') return; var c = get(r.party); if (!c) return; c.recs.push(r); if (r.date > c.last) c.last = r.date; });
+    return Object.keys(m).map(function (k) {
+      var c = m[k], inv = c.docs.filter(function (d) { return d.doc_type === 'invoice'; }), open = inv.filter(function (d) { return d.status === 'issued' && bal(d) > 0.004; });
+      c.invoiced = r2(inv.reduce(function (s, d) { return s + n(d.total); }, 0));
+      c.credited = r2(c.docs.filter(function (d) { return d.doc_type === 'credit_note'; }).reduce(function (s, d) { return s + n(d.total); }, 0));
+      c.received = r2(c.recs.reduce(function (s, r) { return s + (r.kind === 'refund' ? -1 : 1) * n(r.amount); }, 0));
+      c.outstanding = r2(open.reduce(function (s, d) { return s + bal(d); }, 0));
+      c.overdue = r2(open.filter(function (d) { return overdueDays(d) > 0; }).reduce(function (s, d) { return s + bal(d); }, 0));
+      var refOnAcct = c.recs.filter(function (r) { return r.kind === 'refund'; }).reduce(function (s, r) { return s + Math.max(0, n(r.amount) - allocated(r)); }, 0);
+      c.unused = Math.max(0, r2(c.recs.reduce(function (s, r) { return s + unusedOf(r); }, 0) - refOnAcct));
+      c.openCount = open.length; c.proformas = c.docs.filter(function (d) { return d.doc_type === 'proforma' && d.status === 'open'; }).length;
+      return c;
+    });
+  }
+  function custBy(key) { return customers().filter(function (c) { return c.key === ckey(key); })[0]; }
+  // Every movement of the account, oldest first: invoices raise what the customer owes; credit notes and payments lower it; refunds raise it again.
+  function custMoves(c) {
+    var ev = [];
+    c.docs.forEach(function (d) {
+      if (d.doc_type === 'invoice') ev.push({ date: d10(d.issued_at), o: 1, kind: 'Invoice', ref: d.number, id: d.id, detail: (d.order_name ? 'Order ' + d.order_name + ' · ' : '') + (d.due_date ? 'due ' + d.due_date : ''), amt: n(d.total) });
+      else if (d.doc_type === 'credit_note') ev.push({ date: d10(d.issued_at), o: 2, kind: 'Credit note', ref: d.number, id: d.id, detail: ((docById(d.related_id) || {}).number ? 'for ' + docById(d.related_id).number + ' · ' : '') + (d.reason || ''), amt: -n(d.total) });
+    });
+    c.recs.forEach(function (r) {
+      var applied = (r.allocations || []).map(function (a) { return a.number || ('#' + a.invoice_id); }).join(', ');
+      ev.push({ date: r.date, o: 3, kind: r.kind === 'refund' ? 'Refund' : 'Payment received', ref: r.number, rid: r.id, detail: method(r.method).label + (r.ref ? ' · ' + r.ref : '') + (applied ? ' · ' + applied : ' · on account'), amt: r.kind === 'refund' ? n(r.amount) : -n(r.amount) });
+    });
+    return ev.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.o - b.o; });
+  }
+  function stmt(c, from, to) {
+    var all = custMoves(c), open = r2(all.filter(function (e) { return e.date < from; }).reduce(function (s, e) { return s + e.amt; }, 0)), run = open;
+    var rows = all.filter(function (e) { return e.date >= from && e.date <= to; }).map(function (e) { run = r2(run + e.amt); return Object.assign({ bal: run }, e); });
+    var sum = function (f) { return r2(rows.filter(f).reduce(function (s, e) { return s + e.amt; }, 0)); };
+    return { open: open, rows: rows, close: run, invoiced: sum(function (e) { return e.kind === 'Invoice'; }), credits: -sum(function (e) { return e.kind === 'Credit note'; }), paid: -sum(function (e) { return e.kind === 'Payment received'; }), refunds: sum(function (e) { return e.kind === 'Refund'; }) };
+  }
+  function custRange() { var fy = fyRange(); return { from: F.cFrom || fy.from, to: F.cTo || todayS() }; }
+
+  function customersTab() {
+    if (F.cust) { var c = custBy(F.cust); if (c) return customerPage(c); F.cust = ''; }
+    var C = customers(), tot = function (k) { return r2(C.reduce(function (s, c) { return s + c[k]; }, 0)); };
+    var list = ttList({ id: 'fin-cust', page: 'finance', rows: C.sort(function (a, b) { return b.outstanding - a.outstanding || (a.last < b.last ? 1 : -1); }), search: function (c) { return [c.name, c.email, c.phone, c.vat].join(' '); }, ph: 'Search customer, email, phone, VAT no.…',
+      filters: [{ k: 'st', l: 'Account', opts: [['open', 'Has a balance'], ['overdue', 'Overdue'], ['unused', 'Has unused credit'], ['clear', 'Nothing due']], test: function (c, v) { return v === 'open' ? c.outstanding > 0 : v === 'overdue' ? c.overdue > 0 : v === 'unused' ? c.unused > 0 : c.outstanding <= 0; } },
+        { k: 'mail', l: 'Email', opts: [['yes', 'Has an email'], ['no', 'No email']], test: function (c, v) { return !!c.email === (v === 'yes'); } }],
+      cols: [{ k: 'name', l: 'Customer', wrap: true, html: function (c) { return '<b>' + esc(c.name) + '</b><div class="muted" style="font-size:.76rem">' + esc([c.email, c.phone].filter(Boolean).join(' · ') || 'no contact') + '</div>'; }, text: function (c) { return c.name; } },
+        { k: 'inv', l: 'Invoiced', num: true, html: function (c) { return m$(c.invoiced); }, sort: function (c) { return c.invoiced; } },
+        { k: 'cr', l: 'Credit notes', num: true, html: function (c) { return c.credited ? m$(c.credited) : ''; }, sort: function (c) { return c.credited; } },
+        { k: 'rec', l: 'Received', num: true, html: function (c) { return m$(c.received); }, sort: function (c) { return c.received; } },
+        { k: 'un', l: 'Unused credits', num: true, html: function (c) { return c.unused ? '<b class="fin-ok">' + m$(c.unused) + '</b>' : ''; }, sort: function (c) { return c.unused; } },
+        { k: 'od', l: 'Overdue', num: true, html: function (c) { return c.overdue ? '<b class="fin-bad">' + m$(c.overdue) + '</b>' : ''; }, sort: function (c) { return c.overdue; } },
+        { k: 'out', l: 'Receivables', num: true, html: function (c) { return c.outstanding ? '<b>' + m$(c.outstanding) + '</b><div class="muted" style="font-size:.74rem">' + c.openCount + ' open</div>' : '<span class="fin-ok">0.00</span>'; }, sort: function (c) { return c.outstanding; } },
+        { k: 'last', l: 'Last activity', html: function (c) { return esc(c.last); } }],
+      foot: function (r) { var s = function (k) { return m$(r.reduce(function (t, c) { return t + c[k]; }, 0)); }; return '<tr><th>' + r.length + ' customer(s)</th><th class="num">' + s('invoiced') + '</th><th class="num">' + s('credited') + '</th><th class="num">' + s('received') + '</th><th class="num">' + s('unused') + '</th><th class="num">' + s('overdue') + '</th><th class="num">' + s('outstanding') + '</th><th></th></tr>'; },
+      onRow: function (c) { return "finCust('" + q(c.name) + "')"; }, empty: 'No customer yet: customers appear with their first invoice or payment.' });
+    return '<div class="fin-kpis">' + kp(String(C.length), 'Customers') + kp(m$(tot('outstanding')), 'Receivables', tot('outstanding') ? 'bad' : 'ok', C.filter(function (c) { return c.outstanding > 0; }).length + ' with a balance') + kp(m$(tot('overdue')), 'Overdue', tot('overdue') ? 'bad' : 'ok') + kp(m$(tot('unused')), 'Unused credits', tot('unused') ? 'ok' : '', 'paid in advance / on account') + '</div>' +
+      note('One line per customer (grouped by the bill-to name). Open a customer for their transactions, payments, unused credits and statement of account.') + list;
+  }
+  function customerPage(c) {
+    var sub = ['tx', 'pay', 'stmt'].indexOf(F.cSub) >= 0 ? F.cSub : 'tx', R = custRange();
+    var head = '<div class="fin-bar"><button class="btn o s" onclick="finCust(\'\')">' + ic('back') + ' All customers</button><span class="sp"></span>' +
+      '<button class="btn p s" onclick="finCustNew(\'invoice\')">' + ic('plus') + ' New invoice</button><button class="btn o s" onclick="finCustNew(\'proforma\')">' + ic('clipboard') + ' New proforma</button><button class="btn o s" onclick="finCustPay()">' + ic('cash') + ' Receive a payment</button><button class="btn o s" onclick="finCustPrint()">Print statement</button>' +
+      '<button class="btn o s" onclick="finStatementMail()"' + (F.b && F.b.email_ready ? '' : ' disabled title="Email service not set up"') + '>' + ic('mail') + ' Email statement</button></div>' +
+      '<div class="panel" style="margin-bottom:14px"><h2 style="margin:0">' + esc(c.name) + '</h2><p class="muted" style="margin:4px 0 0">' + esc([c.email, c.phone, c.vat ? 'VAT / MOF ' + c.vat : '', c.address].filter(Boolean).join(' · ') || 'No contact details on the invoices yet') + '</p></div>' +
+      '<div class="fin-kpis">' + kp(m$(c.outstanding), 'Outstanding receivables', c.outstanding ? 'bad' : 'ok', c.openCount + ' open invoice(s)', "finCustSub('tx')") + kp(m$(c.unused), 'Unused credits', c.unused ? 'ok' : '', c.unused ? 'can be applied to invoices' : '', "finCustSub('pay')") +
+      kp(m$(c.overdue), 'Overdue', c.overdue ? 'bad' : 'ok') + kp(m$(c.invoiced), 'Invoiced', '', c.docs.filter(function (d) { return d.doc_type === 'invoice'; }).length + ' invoice(s)') + kp(m$(c.received), 'Received', 'ok', c.recs.length + ' payment(s)') + '</div>' +
+      (c.unused > 0 && c.outstanding > 0 ? note('This customer has <b>' + m$(c.unused) + '</b> of unused credit and <b>' + m$(c.outstanding) + '</b> still open. Use <b>Apply</b> on a payment below to settle the invoices with it.', 'warn') : '') +
+      '<div class="fin-sub">' + [['tx', 'Transactions'], ['pay', 'Customer payments'], ['stmt', 'Statement of account']].map(function (t) { return '<button class="' + (sub === t[0] ? 'on' : '') + '" onclick="finCustSub(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
+    if (sub === 'pay') return head + custPayments(c);
+    if (sub === 'stmt') return head + custStatement(c, R);
+    return head + ttList({ id: 'fin-cust-tx', page: 'finance', rows: c.docs, search: function (d) { return [d.number, d.order_name, d.reason].join(' '); }, ph: 'Search number, order…',
+      filters: [{ k: 'type', l: 'Type', opts: [['invoice', 'Invoices'], ['credit_note', 'Credit notes'], ['proforma', 'Proformas']], test: function (d, v) { return d.doc_type === v; } },
+        { k: 'st', l: 'Status', opts: [['open', 'Open'], ['overdue', 'Overdue'], ['paid', 'Paid'], ['cancelled', 'Cancelled']], test: function (d, v) { return v === 'open' ? d.doc_type === 'invoice' && d.status === 'issued' && bal(d) > 0 : v === 'overdue' ? d.doc_type === 'invoice' && d.status === 'issued' && bal(d) > 0 && overdueDays(d) > 0 : v === 'cancelled' ? d.status === 'cancelled' : d.pay_status === 'paid'; } }],
+      cols: [{ k: 'date', l: 'Date', html: function (d) { return esc(d10(d.issued_at)); }, sort: function (d) { return d.issued_at; } },
+        { k: 'num', l: 'Number', html: function (d) { return '<b>' + esc(d.number) + '</b>'; }, text: function (d) { return d.number; } },
+        { k: 'type', l: 'Type', html: function (d) { return esc(DT[d.doc_type] || d.doc_type); } },
+        { k: 'ord', l: 'Order', html: function (d) { return esc(d.order_name || ''); } },
+        { k: 'due', l: 'Due', html: function (d) { return d.doc_type === 'invoice' ? esc(d.due_date || '') : ''; } },
+        { k: 'amt', l: 'Amount', num: true, html: function (d) { return m$(d.doc_type === 'credit_note' ? -n(d.total) : d.total, d.currency); }, sort: function (d) { return n(d.total); } },
+        { k: 'bal', l: 'Balance due', num: true, html: function (d) { return d.doc_type === 'invoice' && d.status === 'issued' ? (bal(d) > 0 ? '<b class="fin-bad">' + m$(bal(d), d.currency) + '</b>' : '<span class="fin-ok">0.00</span>') : ''; }, sort: function (d) { return d.doc_type === 'invoice' && d.status === 'issued' ? bal(d) : 0; } },
+        { k: 'st', l: 'Status', html: statusChip, text: function (d) { return d.status + ' ' + (d.pay_status || ''); } }],
+      foot: function (r) { return '<tr><th colspan="6">' + r.length + ' document(s)</th><th class="num">' + m$(r.filter(function (d) { return d.doc_type === 'invoice' && d.status === 'issued'; }).reduce(function (s, d) { return s + bal(d); }, 0)) + '</th><th></th></tr>'; },
+      onRow: function (d) { return 'finView(' + d.id + ')'; }, empty: 'No document for this customer.' });
+  }
+  function custPayments(c) {
+    return ttList({ id: 'fin-cust-pay', page: 'finance', rows: c.recs, search: function (r) { return [r.number, r.ref, r.method].join(' '); }, ph: 'Search payment number, reference…',
+      filters: [{ k: 'kind', l: 'Kind', opts: [['receipt', 'Payments'], ['refund', 'Refunds']], test: function (r, v) { return r.kind === v; } }, { k: 'un', l: 'Unused', opts: [['yes', 'Has an unused amount']], test: function (r) { return unusedOf(r) > 0; } }],
+      cols: [{ k: 'date', l: 'Date', html: function (r) { return esc(r.date); } },
+        { k: 'num', l: 'Payment #', html: function (r) { return '<b>' + esc(r.number || '') + '</b>'; }, text: function (r) { return r.number; } },
+        { k: 'ref', l: 'Reference', html: function (r) { return esc(r.ref || ''); } },
+        { k: 'mode', l: 'Mode', html: function (r) { return esc(method(r.method).label); } },
+        { k: 'alloc', l: 'Applied to', wrap: true, html: function (r) { return (r.allocations || []).map(function (a) { return '<a href="#" onclick="event.stopPropagation();finView(' + a.invoice_id + ');return false">' + esc(a.number || '#' + a.invoice_id) + '</a> ' + m$(a.amount); }).join(', ') || '<span class="muted">On account</span>'; } },
+        { k: 'amt', l: 'Amount', num: true, html: function (r) { return '<b' + (r.kind === 'refund' ? ' class="fin-bad"' : '') + '>' + m$(r.kind === 'refund' ? -n(r.amount) : r.amount) + '</b>'; }, sort: function (r) { return n(r.amount); } },
+        { k: 'un', l: 'Unused amount', num: true, html: function (r) { var u = unusedOf(r); return u ? '<b class="fin-ok">' + m$(u) + '</b>' : '<span class="muted">0.00</span>'; }, sort: unusedOf },
+        { k: 'st', l: 'Status', html: function (r) { return r.kind === 'refund' ? chip('Refund', 'warn') : unusedOf(r) ? chip('Unused credit', 'blue') : chip('Paid', 'ok'); } },
+        { k: 'a', l: '', csv: false, sortable: false, html: function (r) { return '<div class="fin-acts">' + (unusedOf(r) && c.outstanding > 0 ? '<button onclick="event.stopPropagation();finApply(' + r.id + ')">Apply</button>' : '') + '<button onclick="event.stopPropagation();finVoidReceipt(' + r.id + ')">Cancel</button></div>'; } }],
+      foot: function (r) { return '<tr><th colspan="5">' + r.length + ' payment(s)</th><th class="num">' + m$(r.reduce(function (s, x) { return s + (x.kind === 'refund' ? -1 : 1) * n(x.amount); }, 0)) + '</th><th class="num">' + m$(r.reduce(function (s, x) { return s + unusedOf(x); }, 0)) + '</th><th colspan="2"></th></tr>'; },
+      empty: 'No payment from this customer yet.' });
+  }
+  function custStatement(c, R) {
+    var s = stmt(c, R.from, R.to);
+    var rows = s.rows.map(function (e) { return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.kind) + '</td><td>' + (e.id ? '<a href="#" onclick="finView(' + e.id + ');return false">' + esc(e.ref) + '</a>' : esc(e.ref || '')) + '</td><td class="muted">' + esc(e.detail) + '</td><td class="n">' + (e.amt > 0 ? m$(e.amt) : '') + '</td><td class="n">' + (e.amt < 0 ? m$(-e.amt) : '') + '</td><td class="n"><b>' + m$(s.open !== null ? e.bal : 0) + '</b></td></tr>'; }).join('');
+    return '<div class="fin-bar"><label style="display:flex;gap:6px;align-items:center;font-weight:700">From <input class="fin-in" type="date" style="width:auto" value="' + R.from + '" onchange="finSet(\'cFrom\',this.value)"></label><label style="display:flex;gap:6px;align-items:center;font-weight:700">To <input class="fin-in" type="date" style="width:auto" value="' + R.to + '" onchange="finSet(\'cTo\',this.value)"></label>' +
+      '<button class="btn o s" onclick="finCustRange(\'fy\')">This fiscal year</button><button class="btn o s" onclick="finCustRange(\'all\')">All time</button></div>' +
+      '<div class="fin-kpis">' + kp(m$(s.open), 'Opening balance', '', R.from) + kp(m$(s.invoiced), 'Invoiced') + kp(m$(s.credits), 'Credit notes') + kp(m$(s.paid - s.refunds), 'Paid (net of refunds)', 'ok') + kp(m$(s.close), s.close < 0 ? 'Credit balance' : 'Balance due', s.close > 0 ? 'bad' : 'ok', R.to) + '</div>' +
+      panel(ic('book') + ' Statement of account · ' + esc(R.from) + ' → ' + esc(R.to), '<div class="tbl-scroll"><table class="fin-t"><thead><tr><th>Date</th><th>Transaction</th><th>Number</th><th>Details</th><th class="n">Debit (owed)</th><th class="n">Credit (paid)</th><th class="n">Balance</th></tr></thead><tbody>' +
+        '<tr class="h"><td>' + esc(R.from) + '</td><td colspan="5">Opening balance</td><td class="n">' + m$(s.open) + '</td></tr>' + (rows || '<tr><td colspan="7" class="muted">No transaction in this period.</td></tr>') +
+        '<tr class="tot"><td colspan="4">Balance on ' + esc(R.to) + (s.close < 0 ? ' (credit in the customer’s favour)' : '') + '</td><td class="n">' + m$(s.invoiced + s.refunds) + '</td><td class="n">' + m$(s.credits + s.paid) + '</td><td class="n">' + m$(s.close) + '</td></tr></tbody></table></div>',
+        'Invoices add to what the customer owes; credit notes and payments reduce it; refunds add back. A negative balance is money the customer has paid in advance.');
+  }
+  window.finCust = function (name) { F.cust = name || ''; F.tab = 'customers'; lsSet(K_TAB, 'customers'); log(name ? 'customer opened' : 'customers list', name || '', name ? 'click' : 'page'); rerender(); };
+  window.finCustSub = function (s) { F.cSub = s; log('customer view', s, 'page'); rerender(); };
+  window.finCustRange = function (k) { var fy = fyRange(); F.cFrom = k === 'all' ? '2000-01-01' : fy.from; F.cTo = todayS(); log('statement period', k, 'click'); rerender(); };
+  window.finCustNew = function (type) { var c = custBy(F.cust); if (!c) return; finNew(type, { bill_to: { name: c.name, vat_no: c.vat, phone: c.phone, email: c.email, address: c.address } }); };
+  window.finCustPay = function () { var c = custBy(F.cust); if (!c) return; finReceipt(); var p = document.getElementById('fr-party'); if (p) { p.value = c.name; finAllocList(); } };
+  window.finApply = function (rid) {
+    var r = ((F.b && F.b.receipts) || []).filter(function (x) { return x.id === rid; })[0]; if (!r) return; var u = unusedOf(r);
+    var xs = openInv().filter(function (d) { return ckey(party(d)) === ckey(r.party); }).sort(function (a, b) { return a.issued_at < b.issued_at ? -1 : 1; }), left = u;
+    log('apply credit opened', r.number, 'click');
+    dlg(ic('cash') + ' Apply ' + esc(r.number) + ' · ' + m$(u) + ' unused', (xs.length ? '<table class="fin-lines" id="fa-rows"><thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th class="n">Balance</th><th class="n">Apply</th></tr></thead><tbody>' + xs.map(function (d) { var t = Math.min(left, bal(d)); left = r2(left - t); return '<tr><td><b>' + esc(d.number) + '</b></td><td>' + d10(d.issued_at) + '</td><td>' + esc(d.due_date || '') + '</td><td class="n">' + m$(bal(d)) + '</td><td class="n"><input class="fin-in u" type="number" step="0.01" data-inv="' + d.id + '" value="' + (t > 0 ? r2(t) : '') + '"></td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">No open invoice for ' + esc(r.party) + '.</p>') +
+      '<p class="muted" style="font-size:.8rem">The money was already received (and booked) with this payment: applying it only settles the invoices, no new journal entry.</p><p style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn o" onclick="finClose()">Cancel</button><button class="btn p" onclick="finApplyGo(' + rid + ',' + u + ',this)"' + (xs.length ? '' : ' disabled') + '>' + ic('check') + ' Apply</button></p>');
+  };
+  window.finApplyGo = function (rid, u, btn) {
+    var al = Array.prototype.map.call(document.querySelectorAll('#fa-rows [data-inv]'), function (i) { return { invoice_id: Number(i.dataset.inv), amount: n(i.value) }; }).filter(function (a) { return a.amount > 0; });
+    var sum = r2(al.reduce(function (s, a) { return s + a.amount; }, 0));
+    if (!al.length) { alertErr('Enter an amount on at least one invoice.'); return; } if (sum > u + 0.005) { alertErr('Only ' + m$(u) + ' is unused on this payment.'); return; }
+    busy(btn, true); act('receipt_apply', { id: rid, allocations: al }, function () { closeDlg(); toast(m$(sum) + ' applied'); }, 'credit applied').then(function () { busy(btn, false); });
+  };
+  window.finCustPrint = function () {
+    var c = custBy(F.cust); if (!c) return; var R = custRange(), s = stmt(c, R.from, R.to), co = S().company || {}, f = function (v) { return n(v).toFixed(2); };
+    log('statement printed', c.name, 'click');
+    openDoc('Statement ' + c.name, '<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div style="font-size:22px;font-weight:800;color:#90b94e">' + esc(co.legal_name || 'Tiny Tummy') + '</div><div>' + esc(co.address || '') + '</div><div>' + esc([co.phone, co.email].filter(Boolean).join(' · ')) + '</div>' + (co.vat_no ? '<div>VAT / MOF no. ' + esc(co.vat_no) + '</div>' : '') + '</div>' +
+      '<div style="text-align:right"><h1 style="margin:0;font-size:20px">STATEMENT OF ACCOUNT</h1><div>' + esc(R.from) + ' to ' + esc(R.to) + '</div><div>Printed ' + todayS() + '</div></div></div>' +
+      '<div style="margin:16px 0;padding:10px 12px;background:#f8f4ea;border-radius:8px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div class="muted">To</div><b>' + esc(c.name) + '</b>' + (c.vat ? '<div>VAT / MOF no. ' + esc(c.vat) + '</div>' : '') + '<div>' + esc(c.address) + '</div><div>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<table style="width:260px"><tr><td>Opening balance</td><td class="n">' + f(s.open) + '</td></tr><tr><td>Invoiced</td><td class="n">' + f(s.invoiced) + '</td></tr><tr><td>Credit notes</td><td class="n">' + f(-s.credits) + '</td></tr><tr><td>Payments received</td><td class="n">' + f(-s.paid) + '</td></tr>' + (s.refunds ? '<tr><td>Refunds</td><td class="n">' + f(s.refunds) + '</td></tr>' : '') + '<tr><td><b>' + (s.close < 0 ? 'Credit balance' : 'Balance due') + '</b></td><td class="n"><b>' + f(s.close) + '</b></td></tr></table></div>' +
+      '<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left">Date</th><th style="text-align:left">Transaction</th><th style="text-align:left">Details</th><th class="n">Amount</th><th class="n">Payments</th><th class="n">Balance</th></tr><tr><td>' + esc(R.from) + '</td><td colspan="4"><b>Opening balance</b></td><td class="n">' + f(s.open) + '</td></tr>' +
+      s.rows.map(function (e) { return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.kind) + ' ' + esc(e.ref || '') + '</td><td class="muted">' + esc(e.detail) + '</td><td class="n">' + (e.amt > 0 ? f(e.amt) : '') + '</td><td class="n">' + (e.amt < 0 ? f(-e.amt) : '') + '</td><td class="n">' + f(e.bal) + '</td></tr>'; }).join('') +
+      '<tr class="inv-tot g"><td colspan="5"><b>' + (s.close < 0 ? 'Credit balance' : 'Balance due') + ' on ' + esc(R.to) + '</b></td><td class="n"><b>' + f(s.close) + '</b></td></tr></table><p style="margin-top:24px;color:#64808e">' + esc(co.footer || '') + '</p>');
+  };
+  window.finStatementMail = function () { var c = custBy(F.cust); if (c) finStatement(c.name); };
+
   /* ═════ page ═════ */
-  var TABS = [['overview', 'bars', 'Overview'], ['invoices', 'receipt', 'Invoices'], ['payments', 'cash', 'Payments'], ['collections', 'mail', 'Collections & email'], ['accounting', 'book', 'Accounting'], ['payroll', 'users', 'Payroll'], ['performance', 'target', 'Performance'], ['settings', 'settings', 'Settings']];
+  var TABS = [['overview', 'bars', 'Overview'], ['invoices', 'receipt', 'Invoices'], ['payments', 'cash', 'Payments'], ['customers', 'users', 'Customers'], ['collections', 'mail', 'Collections & email'], ['accounting', 'book', 'Accounting'], ['payroll', 'users', 'Payroll'], ['performance', 'target', 'Performance'], ['settings', 'settings', 'Settings']];
   RENDER.finance = function () {
     var dark = F.theme === 'dark', fy = F.b ? fyRange() : null;
     var head = '<div class="pagehead"><div><h1>💼 Finance</h1><div class="sub">Invoices, credit notes and proformas, payments and collections, the journal and statements, payroll and performance — one set of books.</div></div>';
@@ -976,12 +1144,13 @@
     if (!F.b) { if (!F.loading && !F.err) setTimeout(load, 0); return wrap(head + '<div class="panel">' + (F.err ? '<b>' + esc(F.err) + '</b> <button class="btn o s" onclick="finReload()">Try again</button>' : '<p class="muted">Loading the books…</p>') + '</div>'); }
     var od = openInv().filter(function (d) { return overdueDays(d) > 0; }).length;
     var tabs = '<div class="u-tabs fin-tabs">' + TABS.map(function (t) { return '<button class="' + (F.tab === t[0] ? 'on' : '') + '" onclick="finTab(\'' + t[0] + '\')">' + ic(t[1]) + ' ' + t[2] + (t[0] === 'collections' && od ? ' <span class="an-badge" style="background:var(--bad)">' + od + '</span>' : '') + '</button>'; }).join('') + '</div>';
-    var body = { overview: overview, invoices: docsTab, payments: paymentsTab, collections: collectionsTab, accounting: accountingTab, payroll: payrollTab, performance: performanceTab, settings: settingsTab }[F.tab] || overview;
+    var body = { overview: overview, invoices: docsTab, payments: paymentsTab, customers: customersTab, collections: collectionsTab, accounting: accountingTab, payroll: payrollTab, performance: performanceTab, settings: settingsTab }[F.tab] || overview;
     var html; try { html = body(); } catch (e) { html = note('This view could not be drawn: ' + esc(e.message), 'bad'); if (window.console) console.error(e); }
     return wrap(head + tabs + html);
   };
   /* for Ask me (js/ask-ops.js) and the overview */
   window.ttFinance = { load: load, hasCode: function () { return !!code(); }, ready: function () { return !!F.b; },
+    customers: function () { return F.b ? customers().map(function (c) { return { name: c.name, outstanding: c.outstanding, overdue: c.overdue, unused: c.unused, open: c.openCount }; }) : []; },
     summary: function () {
       if (!F.b) return null; var B = balances(), open = openInv(), od = open.filter(function (d) { return overdueDays(d) > 0; }), fy = fyRange(), BF = balances(fy.from, fy.to);
       return { fy: fy.label, bank: r2(B['5120'] || 0), cash: r2(B['5300'] || 0), wallets: r2(B['5140'] || 0), cards: r2((B['5121'] || 0) + (B['5122'] || 0) + (B['5123'] || 0)), receivable: r2(open.reduce(function (s, d) { return s + bal(d); }, 0)), open: open.length,

@@ -23,7 +23,7 @@ export const DEFAULTS: Record<string, any> = {
   methods: [['cash', 'Cash', '5300'], ['bank transfer', 'Bank transfer', '5120'], ['whish', 'Whish', '5140'], ['omt', 'OMT', '5140'], ['card (pos)', 'Card machine', '5121'],
     ['card (montypay)', 'Card — MontyPay link', '5122'], ['cheque', 'Cheque', '5110'], ['other', 'Other', '5120']].map(([code, label, account]) => ({ code, label, account, fee_pct: 0, enabled: true })),
   email: { sender_name: 'Tiny Tummy', sender_email: '', reply_to: '', reminder_days: [3, 10, 30], templates: {} },
-  payroll: { nssf_employee_pct: 3, nssf_employer_pct: 22.5, default_paid_from: '5120' },
+  payroll: { nssf_employee_mode: 'pct', nssf_employee_pct: 3, nssf_employee_flat: 0, nssf_employer_mode: 'pct', nssf_employer_pct: 22.5, nssf_employer_flat: 0, nssf_ceiling: 0, default_paid_from: '5120' },
 };
 export const SETTING_KEYS = Object.keys(DEFAULTS);
 export async function loadSettings(sb: Sb) {
@@ -183,6 +183,28 @@ export async function createReceipt(sb: Sb, S: any, b: any) {
   for (const a of alloc) await recalcInvoice(sb, a.invoice_id);
   return r;
 }
+// Apply the unused part of a posted receipt (paid in advance / on account) to open invoices. No journal: the money is already in 4110.
+export async function applyReceipt(sb: Sb, b: any) {
+  const { data: r } = await sb.from('tt_fin_receipts').select('*').eq('id', Number(b.id)).maybeSingle();
+  if (!r || r.status !== 'posted' || r.kind !== 'receipt') throw new Error('Only a posted payment can be applied.');
+  const used = r2((r.allocations || []).reduce((s: number, a: any) => s + num(a.amount), 0));
+  let left = r2(num(r.amount) - used);
+  const al = [...(r.allocations || [])];
+  for (const a of (Array.isArray(b.allocations) ? b.allocations : []).slice(0, 50)) {
+    const amt = r2(a.amount); if (!(amt > 0)) continue;
+    const { data: inv } = await sb.from('tt_fin_invoices').select('id, number, doc_type, status, total, credited, amount_paid').eq('id', Number(a.invoice_id)).maybeSingle();
+    if (!inv || inv.doc_type !== 'invoice' || inv.status !== 'issued') throw new Error('Invoice not found or not open');
+    if (amt > balanceOf(inv) + 0.005) throw new Error(inv.number + ' has only ' + balanceOf(inv).toFixed(2) + ' left to pay.');
+    if (amt > left + 0.005) throw new Error('Only ' + left.toFixed(2) + ' is unused on ' + r.number + '.');
+    const ex = al.find((x: any) => Number(x.invoice_id) === inv.id);
+    if (ex) ex.amount = r2(num(ex.amount) + amt); else al.push({ invoice_id: inv.id, number: inv.number, amount: amt });
+    left = r2(left - amt);
+  }
+  const { error } = await sb.from('tt_fin_receipts').update({ allocations: al }).eq('id', r.id);
+  if (error) throw error;
+  for (const a of al) await recalcInvoice(sb, Number(a.invoice_id));
+  return { ...r, allocations: al };
+}
 export async function voidReceipt(sb: Sb, S: any, id: number, reason: string, by: string) {
   const { data: r } = await sb.from('tt_fin_receipts').select('*').eq('id', id).maybeSingle();
   if (!r || r.status === 'void') return r;
@@ -270,6 +292,12 @@ async function convertProforma(sb: Sb, S: any, b: any) {
 }
 
 /* ── Payroll ── */
+// NSSF share: a % of the gross salary (capped at the salary ceiling when one is set) or a flat amount per person per month.
+export function nssfOf(P: any, gross: number) {
+  const base = num(P.nssf_ceiling) > 0 ? Math.min(gross, num(P.nssf_ceiling)) : gross;
+  const f = (mode: string, pct: unknown, flat: unknown) => mode === 'flat' ? r2(num(flat)) : r2(base * num(pct) / 100);
+  return { ee: f(P.nssf_employee_mode, P.nssf_employee_pct, P.nssf_employee_flat), er: f(P.nssf_employer_mode, P.nssf_employer_pct, P.nssf_employer_flat) };
+}
 async function payrollPost(sb: Sb, S: any, b: any) {
   const month = str(b.month, 7); if (!/^\d{4}-\d{2}$/.test(month)) throw new Error('Pick the month.');
   const P = S.payroll, out: any[] = [];
@@ -277,8 +305,9 @@ async function payrollPost(sb: Sb, S: any, b: any) {
   for (const x of (Array.isArray(b.rows) ? b.rows : []).slice(0, 200)) {
     const employee = str(x.employee, 120), gross = r2(x.gross), allow = r2(x.allowances);
     if (!employee || !(gross + allow > 0)) continue;
-    const ee = x.nssf_employee !== undefined && x.nssf_employee !== '' ? r2(x.nssf_employee) : r2(gross * num(P.nssf_employee_pct) / 100);
-    const er = x.nssf_employer !== undefined && x.nssf_employer !== '' ? r2(x.nssf_employer) : r2(gross * num(P.nssf_employer_pct) / 100);
+    const auto = nssfOf(P, gross);
+    const ee = x.nssf_employee != null && x.nssf_employee !== '' ? r2(x.nssf_employee) : auto.ee;
+    const er = x.nssf_employer != null && x.nssf_employer !== '' ? r2(x.nssf_employer) : auto.er;
     const other = r2(x.other_deductions), net = r2(gross + allow - ee - other), from = str(x.paid_from, 6) || P.default_paid_from || '5120';
     const { data: ex } = await sb.from('tt_fin_payroll').select('id, status').eq('month', month).eq('employee', employee).maybeSingle();
     if (ex && ex.status === 'posted') throw new Error(employee + ' is already paid for ' + month + '. Reverse that line first.');
@@ -446,6 +475,11 @@ export async function booksAction(sb: Sb, action: string, b: any): Promise<any |
       const r = await createReceipt(sb, S, b);
       const ids = (r.allocations || []).map((a: any) => a.invoice_id);
       const { data: invs } = ids.length ? await sb.from('tt_fin_invoices').select('*').in('id', ids) : { data: [] };
+      return { ok: true, receipt: r, invoices: invs || [] };
+    }
+    case 'receipt_apply': {
+      const r = await applyReceipt(sb, b);
+      const { data: invs } = await sb.from('tt_fin_invoices').select('*').in('id', (r.allocations || []).map((a: any) => a.invoice_id));
       return { ok: true, receipt: r, invoices: invs || [] };
     }
     case 'void_receipt': {

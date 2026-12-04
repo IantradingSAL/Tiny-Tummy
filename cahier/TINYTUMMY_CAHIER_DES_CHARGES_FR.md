@@ -85,6 +85,12 @@ reprises.
   livre, balance, compte de résultat, bilan et déclaration de TVA, clôture
   et verrouillage du mois, paie avec la CNSS et ratios de performance
   (04/12/2026, #33).
+- **Fiche client et relevé de compte** : Finance → Clients montre ce que
+  chaque client a été facturé, a payé et doit encore, avec les crédits non
+  utilisés (paiements d'avance) qui peuvent être imputés sur des factures,
+  et un relevé de compte avec solde progressif pour toute période, à
+  imprimer ou envoyer par email ; les parts CNSS peuvent être un % du
+  salaire ou un montant fixe (04/12/2026, #33).
 - **Acheter en ligne sur le site** : le menu affiche les produits en direct de
   la boutique avec leurs prix et un bouton *Acheter en ligne* vers le paiement
   Shopify ; WhatsApp reste disponible (01/12/2026, #17).
@@ -918,6 +924,25 @@ paiement passe son écriture tout seul. Onglets :
   d'une seule (*Partiellement payée* et le solde). Les paiements par carte
   sur le lien s'enregistrent tout seuls. Un paiement peut être annulé avec
   un motif ; ses factures se rouvrent.
+- **Clients** : une ligne par client (regroupé par le nom facturé) avec
+  facturé, avoirs, encaissé, crédits non utilisés, en retard, créances et
+  dernière activité (filtres : a un solde, en retard, crédit non utilisé,
+  sans email). La fiche d'un client montre ses coordonnées et ses totaux,
+  avec trois vues :
+  - **Transactions** : ses factures, avoirs et proformas avec montant, solde
+    dû et statut.
+  - **Paiements du client** : date, numéro de paiement, référence, mode,
+    factures réglées, montant et **montant non utilisé**. *Imputer* place la
+    partie non utilisée d'un paiement (payé d'avance ou en trop) sur ses
+    factures ouvertes ; pas de nouvelle écriture, l'argent est déjà
+    comptabilisé.
+  - **Relevé de compte** pour toute période (exercice en cours, depuis le
+    début ou dates choisies) : solde d'ouverture, chaque facture, avoir,
+    paiement et remboursement avec le solde progressif, et le solde de
+    clôture (négatif = crédit en faveur du client) ; imprimé avec l'en-tête
+    de la société ou envoyé par email.
+  Nouvelle facture, proforma et paiement peuvent partir de la fiche client,
+  pré-remplis avec ses coordonnées.
 - **Recouvrement & emails** : ancienneté des créances (non échues, 1–30,
   31–60, 61–90, plus de 90 jours), l'étape suivante pour chaque facture
   (relance 1, 2, dernier avis selon les jours réglés), envoi groupé,
@@ -935,8 +960,10 @@ paiement passe son écriture tout seul. Onglets :
   (rien ne peut être passé avant la date de verrouillage). Les commandes en
   ligne ne sont comptées qu'une fois, dans l'écriture mensuelle.
 - **Paie** : le personnel de Équipe & accès, brut, indemnités, heures,
-  autres retenues, parts salariale et patronale de la CNSS calculées, net à
-  payer ; la comptabilisation passe salaires, CNSS patronale, CNSS à payer
+  autres retenues, parts salariale et patronale de la CNSS calculées (chaque
+  part en % du salaire, avec un plafond mensuel facultatif, ou en montant
+  fixe par personne ; le montant d'une personne peut être saisi pour le
+  mois), net à payer ; la comptabilisation passe salaires, CNSS patronale, CNSS à payer
   et le compte de paiement. Une ligne peut être contre-passée.
 - **Performance** : coût du personnel %, coût des aliments %, prime cost,
   taux de recouvrement, DSO, taux d'avoirs (jauges), chiffre d'affaires par
@@ -949,7 +976,7 @@ paiement passe son écriture tout seul. Onglets :
   suivant* seulement vers l'avant — un numéro n'est jamais réutilisé) ;
   règles (montant 0, annulation, délai de paiement, validité des
   proformas) ; taux de TVA et prix TTC ou HT ; moyens de paiement et le
-  compte de chacun ; expéditeur des emails et jours de relance ; taux CNSS ;
+  compte de chacun ; expéditeur des emails et jours de relance ; parts CNSS (% ou montant fixe, plafond) ;
   paiement par carte ; coordonnées de la société imprimées sur les
   documents.
 - La page de paiement affiche ce qui a déjà été payé ou crédité et le solde
@@ -989,6 +1016,7 @@ paiement passe son écriture tout seul. Onglets :
 ### V1.3 — 01/12/2026 (mise en service le 01/12/2026)
 
 - Page Finance (la comptabilité) : réglages de l'exercice et de la numérotation, factures avec TVA par ligne, avoirs totaux ou partiels avec TVA annulée, correction de facture (avoir + nouvelle facture avec toutes les données), proformas, paiements partiels et remboursements, recouvrement avec ancienneté, relances par email, relevés et modèles, journal en partie double, grand livre, balance, compte de résultat, bilan, déclaration de TVA, plan comptable, clôture et verrouillage du mois, paie avec la CNSS, ratios de performance, graphiques interactifs et mode clair / sombre ; la page de paiement affiche le solde dû ; Ask me répond sur les créances, la trésorerie, les avoirs, la paie (04/12/2026, #33).
+- Finance → Clients : liste des clients avec créances, retards et crédits non utilisés ; fiche client avec transactions, paiements du client avec le montant non utilisé et *Imputer* sur les factures ouvertes, relevé de compte avec solde progressif pour toute période, imprimé ou envoyé par email ; parts CNSS en % du salaire (avec plafond) ou en montant fixe, et montant par personne dans la Paie ; Ask me ouvre le relevé d'un client (04/12/2026, #33).
 - Factures payées par carte : lien de paiement par facture fiscale (lien permanent, copie ou WhatsApp), page publique de paiement pay.html, paiement par la page Checkout hébergée de MontyPay avec notifications signées qui marquent la facture payée, vérification de l'état par sécurité, remboursements et annulations repris ; statut de paiement, filtre Paiement et tuile Impayé dans Analytique → Factures ; Payée / Non payée pour un paiement reçu autrement ; réglages du paiement par carte ; Ask me répond à « unpaid » (04/12/2026, #33).
 
 - Boutique en ligne connectée : commandes, clients et produits Shopify synchronisés toutes les 30 minutes dans la nouvelle page Ventes → Boutique Shopify, avec vues Liste (recherche, filtres, colonnes triables, totaux, CSV, vues enregistrées), tuiles et Synchroniser (01/12/2026, #16).

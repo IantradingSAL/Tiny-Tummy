@@ -248,8 +248,15 @@
     var m = function (n) { return (n < 0 ? '−$' : '$') + Math.abs(Number(n || 0)).toFixed(2); };
     if (has(q, ['credit note', 'avoir', 'correct', 'cancel invoice', 'proforma', 'quote', 'numbering', 'next invoice', 'next number']))
       return '<div><b>Next numbers</b>: invoice ' + esc(s.next.invoice || '') + ' · credit note ' + esc(s.next.credit_note || '') + ' · proforma ' + esc(s.next.proforma || '') + '</div><div>' + s.creditNotes + ' credit note(s) issued, ' + s.proformas + ' open proforma(s). To cancel or correct an invoice: Finance → Invoices → <b>Credit note</b> or <b>Correct</b> (the VAT is reversed).</div>' + aPage('finance', 'Open Finance');
+    if (has(q, ['customer', 'client', 'statement', 'unused', 'advance', 'on account'])) {
+      var C = F.customers(), hit = C.filter(function (c) { return c.name.length > 2 && q.indexOf(c.name.toLowerCase()) >= 0; })[0];
+      if (hit) { window.finCust(hit.name); nav('finance'); return 'Opening <b>' + esc(hit.name) + '</b>: owes ' + m(hit.outstanding) + (hit.overdue ? ' (' + m(hit.overdue) + ' overdue)' : '') + (hit.unused ? ', unused credit ' + m(hit.unused) : '') + '. The statement of account is on the customer page.'; }
+      var top = C.filter(function (c) { return c.outstanding > 0; }).sort(function (a, b) { return b.outstanding - a.outstanding; }).slice(0, 5), un = C.filter(function (c) { return c.unused > 0; });
+      return '<div><b>Customers who owe the most</b>: ' + (top.map(function (c) { return '<a href="#" onclick="finCust(\'' + esc(c.name).replace(/'/g, '\\\'') + '\');nav(\'finance\');return false">' + esc(c.name) + '</a> ' + m(c.outstanding); }).join(' · ') || 'nobody, all paid') + '</div>' +
+        (un.length ? '<div><b>Unused credits</b> (paid in advance): ' + un.length + ' customer(s), ' + m(un.reduce(function (s, c) { return s + c.unused; }, 0)) + '.</div>' : '') + '<div>Name a customer to open their statement, or Finance → Customers.</div>';
+    }
     if (has(q, ['payroll', 'salary', 'salaries', 'nssf', 'salaire']))
-      return '<div><b>Payroll</b>: last month posted ' + esc(s.payrollLast || 'none yet') + '. Finance → Payroll posts the salaries with NSSF.</div>' + aPage('finance', 'Open Finance');
+      return '<div><b>Payroll</b>: last month posted ' + esc(s.payrollLast || 'none yet') + '. Finance → Payroll posts the salaries with NSSF (a % of the salary or a flat amount, set in Finance → Settings → Payroll).</div>' + aPage('finance', 'Open Finance');
     return '<div><b>Customers owe</b> ' + m(s.receivable) + ' on ' + s.open + ' invoice(s)' + (s.overdue ? ', <b>' + s.overdue + ' overdue</b> (' + m(s.overdueTotal) + ')' : '') + '.</div>' +
       '<div><b>Money</b>: bank ' + m(s.bank) + ' · cash ' + m(s.cash) + ' · Whish/OMT ' + m(s.wallets) + ' · card & online ' + m(s.cards) + '</div>' +
       '<div><b>FY ' + esc(s.fy) + '</b>: revenue ' + m(s.revenue) + ' · expenses ' + m(s.expenses) + ' · profit ' + m(s.revenue - s.expenses) + ' · VAT to pay ' + m(s.vatDue) + '</div>' +
@@ -275,7 +282,7 @@
 
     if (has(q, ['shopify', 'online', 'website', 'web order', 'web shop', 'e-shop', 'eshop']) || /#\s?\d{4,6}\b/.test(q)) return shopify(q);
     if (has(q, ['doctor', 'pediatric', 'paediatric', 'médecin', 'medecin'])) return doctors(q);
-    if (has(q, ['receivable', 'overdue', 'owe', 'collect', 'reminder', 'credit note', 'avoir', 'proforma', 'quote', 'journal', 'ledger', 'balance sheet', 'trial balance', 'bank balance', 'cash', 'payroll', 'salary', 'salaries', 'nssf', 'fiscal', 'numbering', 'next invoice', 'finance', 'accounting', 'statement', 'receipt'])) return finance(q);
+    if (has(q, ['receivable', 'overdue', 'owe', 'collect', 'reminder', 'credit note', 'avoir', 'proforma', 'quote', 'journal', 'ledger', 'balance sheet', 'trial balance', 'bank balance', 'cash', 'payroll', 'salary', 'salaries', 'nssf', 'fiscal', 'unused credit', 'statement of account', 'customer balance', 'customer statement', 'numbering', 'next invoice', 'finance', 'accounting', 'statement', 'receipt'])) return finance(q);
     if (has(q, ['ltv', 'cac', 'lifetime', 'acquisition', 'margin', 'profit', 'vat', 'tva', 'invoice', 'facture', 'unpaid', 'pay link', 'montypay', 'analytics', 'p&l', 'revenue', 'sales report'])) return analytics(q);
     if (has(q, ['cahier', 'specification', 'spec ', 'protocol'])) {
       if (!allowed('cahier')) return noAccess('cahier des charges');
