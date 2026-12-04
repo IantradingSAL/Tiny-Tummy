@@ -34,6 +34,10 @@
     'site-how': { title: 'How it works', intro: 'Three steps: choose your meals, we cook them fresh, and we deliver to your door — next day if you order before 3 PM.', qa: [] },
     'site-contact': { title: 'Contact', intro: 'Talk to us by WhatsApp, phone or email — or fill in the form, which opens WhatsApp with your message ready to send.', qa: [
       ['How does the form work?', 'form send message submit', 'Fill in your name, phone and message, then tap <b>Send on WhatsApp</b> — WhatsApp opens with your message ready; just press send.']] },
+    'site-pay': { title: 'Pay your invoice', intro: 'This page shows your Tiny Tummy invoice and lets you pay it by card. The payment happens on the secure page of MontyPay, our licensed payment provider: Tiny Tummy never sees your card number.', qa: [
+      ['Which cards can I use?', 'card visa mastercard foreign abroad debit credit', 'Visa, Mastercard and other cards, issued in Lebanon or abroad.'],
+      ['I paid but it still says unpaid', 'paid unpaid charged pending confirm', 'The bank confirms the payment within a few seconds; reload the page. If your card was charged, there is nothing more to do. Questions: WhatsApp +961 70 341 002.'],
+      ['Can I pay another way?', 'whish cash transfer other way', 'Yes — any other way is shown under the button, or ask us on WhatsApp +961 70 341 002.']] },
     'site-report': { title: 'Project report', intro: 'The Tiny Tummy Standard: how the kitchen runs ISO 22000 food safety, lot traceability, quality gates and the delivery protocol.', qa: [] },
 
     'family': { title: 'Family portal', intro: 'Your children\'s record: growth charts, allergies, vaccines, visits, the doctor\'s notes and milestones. Pick a child at the top, then use the tabs.', qa: [
@@ -75,12 +79,26 @@
       ['How do I approve a doctor?', 'approve accept validate doctor pending', 'Check the licence number and details, then tap <b>Approve</b>. The doctor appears in the directory straight away.'],
       ['What does Suspend do?', 'suspend block remove hide doctor', 'It hides the doctor from the directory and stops their access to the children shared with them. You can approve them again later.'],
       ['Why do I need the access code?', 'access code locked password', 'The page shows doctors\' personal details. It uses the same staff code as the Shopify Store page.']] },
+    'dash-finance': { title: 'Finance', intro: 'The books: invoices, credit notes and proformas, payments, collections and emails, the journal and statements, payroll and performance. Uses the staff access code.', qa: [
+      ['When does the fiscal year start?', 'fiscal year start fy exercise', 'Finance → Settings → Fiscal year. Lebanese companies usually use the calendar year (1 January). Another start month gives years like 2026-27; numbers restart each fiscal year if the numbering says so.'],
+      ['How do I change the invoice numbering?', 'numbering number prefix next invoice sequence', 'Finance → Settings → Document numbering: prefix, pattern ({PREFIX}-{FY}-{SEQ}), digits and when to restart. <b>Set next</b> jumps forward (e.g. after an old invoice book); numbers are never reused.'],
+      ['How do I cancel or correct an invoice?', 'cancel correct credit note mistake void avoir', 'Never delete it: <b>Credit note</b> cancels all or part of it and reverses the VAT; <b>Correct</b> issues a full credit note and opens a new invoice with all the data (payments move to it).'],
+      ['Can I issue an invoice of 0?', 'zero amount free 0', 'No, by default. Settings → Rules → “Block invoices with amount 0”.'],
+      ['What is a proforma?', 'proforma quote devis', 'A quote with its own numbering (PF-…). It posts nothing; <b>Convert to invoice</b> issues the real invoice.'],
+      ['How do I record a payment?', 'payment receipt partial paid whish cash cheque', 'Invoices or Payments → <b>Receive a payment</b>: pick the method, the amount and the invoices it pays (part payments allowed). Card payments on the pay link record themselves.'],
+      ['Where is a customer’s statement?', 'customer statement account balance unused credit advance transactions client', 'Finance → <b>Customers</b>: one line per customer with receivables, overdue and unused credits. Open one for their transactions, payments (with the unused amount of each) and the <b>statement of account</b> with running balance for any period — print it or email it.'],
+      ['What is an unused credit?', 'unused credit advance on account apply prepaid', 'Money a customer paid that is not on an invoice yet (paid in advance or more than due). On the customer page, <b>Apply</b> puts it on their open invoices; no new journal entry is needed.'],
+      ['How is NSSF calculated?', 'nssf cnss social security rate flat ceiling', 'Finance → Settings → Payroll: each share (employee, employer) is a <b>% of the salary</b> or a <b>flat amount</b> per person per month, with an optional salary ceiling for the %. In Payroll you can type one person’s NSSF amount for the month.'],
+      ['How do reminders work?', 'collection reminder overdue email whatsapp statement', 'Collections shows the aging and the next step for each invoice (reminder 1, 2, final). Tick invoices and send, or use WhatsApp. Edit the texts in Email templates.'],
+      ['How do I close a month?', 'close month lock journal shopify sales', 'Accounting → Month close: post the online-store sales, cost of food, purchases and costs (amounts are proposed), post the salaries in Payroll, then <b>Lock</b>.'],
+      ['Where are the P&L and balance sheet?', 'profit loss balance sheet trial balance ledger vat return', 'Accounting: journal, general ledger, trial balance, profit & loss, balance sheet, VAT return and chart of accounts, each with CSV.']] },
     'dash-analytics': { title: 'Analytics', intro: 'Sales, customer lifetime value (LTV) and acquisition cost (CAC), product costing and P&L, VAT and tax invoices. Uses the staff access code.', qa: [
       ['What is LTV?', 'ltv lifetime value customer worth', 'How much a customer brings over time. <b>First-year value</b> uses customers who joined 12 to 24 months ago; gross profit takes off food cost, packaging, delivery and fees.'],
       ['How is CAC worked out?', 'cac acquisition cost marketing spend', 'Marketing spend of the month ÷ new paying customers that month. Type the spend in the grid at the bottom of the <b>LTV & CAC</b> tab, then Save.'],
       ['Where do product costs come from?', 'cost costing margin recipe bom food cost', 'From the recipe linked to each Shopify product (ingredients and kitchen time in Recipes · BOM). Products without a recipe cost use the default food cost % set in Settings.'],
       ['How is VAT calculated?', 'vat tax 11 collected paid net', 'From each order total at the VAT rate in Settings (11% by default, prices include VAT). Type the VAT paid on purchases per month; the page shows the net VAT.'],
       ['How do I make a tax invoice?', 'invoice tax invoice issue print company', 'Invoices tab → <b>New tax invoice</b>, pick the order, check the bill-to details and issue. Numbers are sequential and never reused; a mistake is voided, not deleted.'],
+      ['How does a customer pay an invoice by card?', 'pay link card payment montypay paid unpaid whatsapp collect', 'Invoices tab → <b>Pay link</b> on the invoice → copy it or <b>Send on WhatsApp</b>. The customer opens it, sees the invoice and pays by card on MontyPay\'s secure page; the invoice turns <b>paid</b> by itself. Money received another way (cash, Whish, transfer): <b>Paid</b> button.'],
       ['How do customers send their invoice details?', 'invoice request form customer company vat number', 'Share the form link (Invoices tab → Copy the customer form link). Their requests appear in the Invoices tab with an <b>Issue</b> button.'],
       ['How do I get the full report?', 'report pdf print export csv', 'Tap <b>Full report</b> at the top, then Print → Save as PDF. The Full report tab also has CSV downloads.']] },
     'dash-shopify': { title: 'Shopify Store', intro: 'The online store\'s orders, customers and products, synced from Shopify every 30 minutes. Needs the Shopify access code once per browser.', qa: [
@@ -165,7 +183,7 @@
     if (f === 'family.html') return 'family';
     if (f === 'doctor.html') return 'doctor';
     return { 'index.html': 'site-home', '': 'site-home', 'products.html': 'site-menu', 'why-us.html': 'site-why',
-      'how-it-works.html': 'site-how', 'contact.html': 'site-contact', 'project-report.html': 'site-report' }[f] || 'site-home';
+      'how-it-works.html': 'site-how', 'contact.html': 'site-contact', 'project-report.html': 'site-report', 'pay.html': 'site-pay' }[f] || 'site-home';
   }
   /* Staff questions about the live operation: answered by js/ask-ops.js (window.ttOpsAsk) */
   var OPS_QA = [

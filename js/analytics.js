@@ -21,6 +21,7 @@
       '.an-chart .an-bar{fill:#2b7a8c}.an-chart .an-bar.mut{fill:#b9cdd6}.an-chart .an-hit{fill:transparent}.an-chart g:hover .an-bar{fill:#17455e}' +
       '.an-tip{position:fixed;z-index:9999;pointer-events:none;background:#17455e;color:#fff;font-size:.8rem;padding:6px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none;max-width:260px}' +
       '.an-t td,.an-t th{white-space:nowrap}.an-2 .an-t td:first-child{white-space:normal;min-width:120px}.an-2 .an-t td,.an-2 .an-t th{padding-left:6px;padding-right:6px}.an-kpis{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}.an-share{display:inline-block;width:60px;height:6px;background:#eef2f4;border-radius:4px;margin-right:6px;vertical-align:middle;overflow:hidden}.an-share.w{width:110px}.an-share i{display:block;height:100%;background:#2b7a8c;border-radius:4px}' +
+      '.an-paybox{display:flex;gap:8px;align-items:center;margin:10px 0}.an-paybox input{flex:1;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:0}.an-form select{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px}' +
       '.an-ok{color:var(--ok)}.an-wa{color:var(--warn)}.an-bad{color:var(--bad)}' +
       '.an-note{display:flex;gap:10px;align-items:flex-start;background:#eef6f8;border:1px solid #cfe3ea;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:.9rem}.an-note.warn{background:#fdf5e6;border-color:#f0d9a8}.an-note svg{flex:none;margin-top:2px}' +
       '.an-in{width:90px;text-align:right;padding:5px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}.an-in.w{width:100%;min-width:220px;text-align:left}.an-grid td{padding:4px 6px}' +
@@ -55,7 +56,8 @@
   function S() {
     var s = (A.fin && A.fin.settings) || {};
     return { company: s.company || {}, tax: Object.assign({ vat_rate: 11, prices_include_vat: true, invoice_prefix: 'TT' }, s.tax || {}),
-      costs: Object.assign({ default_food_cost_pct: 35, packaging_per_order: 1.5, delivery_per_order: 3, payment_fee_pct: 0 }, s.costs || {}) };
+      costs: Object.assign({ default_food_cost_pct: 35, packaging_per_order: 1.5, delivery_per_order: 3, payment_fee_pct: 0 }, s.costs || {}),
+      pay: Object.assign({ card_enabled: false, digest: 'md5', whish_note: '' }, s.payments || {}) };
   }
   function rate() { return (Number(S().tax.vat_rate) || 0) / 100; }
   function netOf(g) { return S().tax.prices_include_vat !== false ? g / (1 + rate()) : g; }
@@ -441,11 +443,88 @@
     if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { toast('Link copied: ' + u); }); else prompt('Invoice request form:', u);
     log('invoice form link copied');
   };
+  /* ── Invoice payments: pay link (MontyPay card), paid / unpaid ── */
+  var PAY_METHODS = [['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['whish', 'Whish'], ['omt', 'OMT'], ['card (pos)', 'Card (machine)'], ['card (montypay)', 'Card (MontyPay link)'], ['cheque', 'Cheque'], ['other', 'Other']];
+  function invById(id) { return ((A.fin && A.fin.invoices) || []).filter(function (x) { return x.id === id; })[0]; }
+  function payTries(id) { return ((A.fin && A.fin.payments) || []).filter(function (p) { return p.invoice_id === id; }); }
+  function payPill(i) {
+    if (i.status === 'void') return '<span class="muted">—</span>';
+    var open = payTries(i.id).filter(function (p) { return p.status === 'pending'; }).length;
+    return i.pay_status === 'paid' ? '<span class="ostat" style="--sc:#2e8770">paid</span><div class="il-sub muted">' + esc(i.pay_method || '') + (i.paid_at ? ' · ' + dk(i.paid_at) : '') + '</div>' :
+      i.pay_status === 'refunded' ? '<span class="ostat" style="--sc:#8a979e">refunded</span>' :
+      '<span class="ostat" style="--sc:#c98a1b">unpaid</span>' + (open ? '<div class="il-sub an-wa">card payment started</div>' : '');
+  }
+  function payUrl(t) { return location.href.replace(/dashboard\.html.*$/, 'pay.html') + '?i=' + t; }
+  window.anPayLink = function (id) {
+    var i = invById(id); if (!i) return;
+    var go = function (t) {
+      i.pay_token = t; var u = payUrl(t), bt = i.bill_to || {}, P = S().pay, ready = A.fin.montypay && A.fin.montypay.ready;
+      var phone = String(bt.phone || '').replace(/[^0-9]/g, '');
+      if (phone.indexOf('00') === 0) phone = phone.slice(2); else if (phone && phone.indexOf('961') !== 0) { phone = phone.replace(/^0/, ''); if (phone.length <= 8) phone = '961' + phone; }
+      var msg = 'Hello' + (bt.name ? ' ' + bt.name : '') + ', here is your Tiny Tummy invoice ' + i.number + ' (' + m$(i.total) + '). You can pay it by card here: ' + u;
+      var tries = payTries(id).map(function (p) { return '<tr><td>' + dk(p.created_at) + '</td><td>' + esc(p.order_number) + '</td><td>' + esc(p.status) + '</td><td>' + esc(p.card || '') + '</td><td class="il-sub">' + esc(p.reason || '') + '</td></tr>'; }).join('');
+      closeDlg();
+      document.body.insertAdjacentHTML('beforeend', '<div class="an-dlg" id="an-dlg" onclick="if(event.target===this)anDlgClose()"><div class="an-dlg-in"><h2>' + ic('receipt') + ' Pay link — ' + esc(i.number) + ' · ' + m$(i.total) + '</h2>' +
+        (!P.card_enabled || !ready ? '<div class="an-note warn">' + ic('alert') + '<div>Card payment is <b>not switched on yet</b>' + (!ready ? ' (the MontyPay keys are not set on the server)' : '') + '. The link already works: the customer sees the invoice and that card payment opens soon. <a href="#" onclick="anDlgClose();anTab(\'settings\');return false">Settings</a></div></div>' : '') +
+        '<p class="muted">Send this link to the customer. It never expires: they see the invoice and pay by card on MontyPay\'s secure page. The invoice turns <b>paid</b> here by itself.</p>' +
+        '<div class="an-paybox"><input id="an-payurl" readonly value="' + esc(u) + '" onclick="this.select()"><button class="btn p s" onclick="anPayCopy()">Copy</button></div>' +
+        '<div class="il-acts"><a class="btn g s" target="_blank" rel="noopener" href="https://wa.me/' + phone + '?text=' + encodeURIComponent(msg) + '" onclick="anPayLog(\'pay link sent on WhatsApp\',\'' + esc(i.number) + '\')">Send on WhatsApp</a><a class="btn o s" target="_blank" rel="noopener" href="' + esc(u) + '">' + ic('eye') + ' Open as the customer</a>' +
+        (payTries(id).length ? '<button class="btn o s" onclick="anPayCheck(' + id + ')">' + ic('refresh') + ' Check with MontyPay</button>' : '') + '</div>' +
+        (tries ? '<h3 style="margin-top:16px">Card attempts</h3><div class="tbl-scroll"><table class="t an-t"><thead><tr><th>Date</th><th>Reference</th><th>State</th><th>Card</th><th>Note</th></tr></thead><tbody>' + tries + '</tbody></table></div>' : '') +
+        '<div class="il-acts" style="justify-content:flex-end;margin-top:14px"><button class="btn o" onclick="anDlgClose()">Close</button></div></div></div>');
+    };
+    if (i.pay_token) { log('pay link opened', i.number); go(i.pay_token); return; }
+    call('tt-finance', 'pay_link', { id: id }).then(function (d) { if (!d.ok) { toast('Not ready: ' + (d.error || 'error')); return; } log('pay link created', i.number); go(d.token); });
+  };
+  window.anPayLog = function (a, d) { log(a, d); };
+  window.anPayCopy = function () {
+    var el = document.getElementById('an-payurl'); if (!el) return; log('pay link copied', el.value);
+    if (navigator.clipboard) navigator.clipboard.writeText(el.value).then(function () { toast('Link copied'); }); else { el.select(); document.execCommand('copy'); toast('Link copied'); }
+  };
+  window.anPayCheck = function (id) {
+    toast('Asking MontyPay…');
+    call('tt-finance', 'pay_check', { id: id }).then(function (d) {
+      if (!d.ok) { toast('Could not check: ' + (d.error || 'error')); return; }
+      var inv = A.fin.invoices, k = inv.map(function (x) { return x.id; }).indexOf(id); if (k >= 0 && d.invoice) inv[k] = d.invoice;
+      A.fin.payments = (A.fin.payments || []).filter(function (p) { return p.invoice_id !== id; }).concat(d.payments || []);
+      log('payment checked', (d.invoice || {}).number + ' · ' + (d.invoice || {}).pay_status); toast(d.invoice && d.invoice.pay_status === 'paid' ? 'Paid ✓' : 'Not paid yet'); rerender(); if (document.getElementById('an-dlg')) anPayLink(id);
+    });
+  };
+  window.anPaidDlg = function (id) {
+    var i = invById(id); if (!i) return;
+    closeDlg();
+    document.body.insertAdjacentHTML('beforeend', '<div class="an-dlg" id="an-dlg" onclick="if(event.target===this)anDlgClose()"><div class="an-dlg-in" style="width:min(520px,100%)"><h2>' + ic('check') + ' Mark ' + esc(i.number) + ' as paid</h2><div class="an-form" id="an-paid">' +
+      '<label>How was it paid?<select name="method">' + PAY_METHODS.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('') + '</select></label>' +
+      '<div class="an-row"><label>Amount received ($)<input name="amount" inputmode="decimal" value="' + r2(i.total) + '"></label><label>Date<input name="date" type="date" value="' + dk(new Date()) + '"></label></div>' +
+      '<label>Reference (transfer no., Whish ref…)<input name="ref" maxlength="120"></label>' +
+      '<p class="muted">Card payments made through the pay link are marked paid by themselves; use this for money received another way.</p>' +
+      '<div class="il-acts" style="justify-content:flex-end"><button class="btn o" onclick="anDlgClose()">Cancel</button><button class="btn p" onclick="anPaidSave(' + id + ')">' + ic('check') + ' Mark paid</button></div></div></div></div>');
+  };
+  window.anPaidSave = function (id) {
+    var v = {}; Array.prototype.forEach.call(document.querySelectorAll('#an-paid [name]'), function (el) { v[el.name] = el.value.trim(); });
+    call('tt-finance', 'mark_paid', { id: id, method: v.method, amount: v.amount, date: v.date, ref: v.ref }).then(function (d) {
+      if (!d.ok) { toast('Not saved: ' + (d.error || 'error')); return; }
+      var inv = A.fin.invoices, k = inv.map(function (x) { return x.id; }).indexOf(id); if (k >= 0) inv[k] = d.invoice;
+      log('invoice marked paid', d.invoice.number + ' · ' + v.method + ' · ' + m$(d.invoice.paid_amount)); closeDlg(); toast(d.invoice.number + ' marked paid'); rerender();
+    });
+  };
+  window.anUnpaid = function (id) {
+    var i = invById(id); if (!i || !confirm('Mark ' + i.number + ' as NOT paid?')) return;
+    call('tt-finance', 'mark_unpaid', { id: id }).then(function (d) {
+      if (!d.ok) { toast('Not saved'); return; }
+      var inv = A.fin.invoices, k = inv.map(function (x) { return x.id; }).indexOf(id); if (k >= 0) inv[k] = d.invoice;
+      log('invoice marked unpaid', i.number); rerender();
+    });
+  };
+  function unpaid() { return ((A.fin && A.fin.invoices) || []).filter(function (i) { return i.status === 'issued' && (i.pay_status || 'unpaid') === 'unpaid'; }); }
+
   function invoices() {
     var inv = (A.fin && A.fin.invoices) || [], rq = (A.fin && A.fin.requests) || [], open = rq.filter(function (r) { return r.status === 'new'; });
     var thisM = inv.filter(function (i) { return i.status === 'issued' && mk(i.issued_at) === mk(new Date()); });
-    var k = '<div class="kpis an-kpis">' + kpi(open.length, 'Requests waiting', open.length ? 'warn' : 'good', 'invoice details sent by customers') + kpi(inv.filter(function (i) { return i.status === 'issued'; }).length, 'Invoices issued', '', inv.filter(function (i) { return i.status === 'void'; }).length + ' void') +
-      kpi(m$(thisM.reduce(function (s, i) { return s + Number(i.total); }, 0)), 'Invoiced this month', '', m$(thisM.reduce(function (s, i) { return s + Number(i.vat); }, 0)) + ' VAT') + '</div>';
+    var toFin = '<div class="an-note">' + ic('info') + '<div>Invoices, credit notes, proformas, payments and reminders are now managed in <b>Finance</b> (numbering, credit notes, corrections, partial payments, email center). <a href="#" onclick="nav(\'finance\');if(window.finTab)finTab(\'invoices\');return false">Open Finance → Invoices</a></div></div>';
+    var k = toFin + '<div class="kpis an-kpis">' + kpi(open.length, 'Requests waiting', open.length ? 'warn' : 'good', 'invoice details sent by customers') + kpi(inv.filter(function (i) { return i.status === 'issued'; }).length, 'Invoices issued', '', inv.filter(function (i) { return i.status === 'void'; }).length + ' void') +
+      kpi(m$(thisM.reduce(function (s, i) { return s + Number(i.total); }, 0)), 'Invoiced this month', '', m$(thisM.reduce(function (s, i) { return s + Number(i.vat); }, 0)) + ' VAT') +
+      kpi(m$(unpaid().reduce(function (s, i) { return s + Number(i.total); }, 0)), 'Unpaid', unpaid().length ? 'warn' : 'good', unpaid().length + ' invoice' + (unpaid().length === 1 ? '' : 's') + ' to collect') + '</div>';
     var acts = '<div class="il-acts" style="margin-bottom:14px"><button class="btn p" onclick="anInvoiceNew(\'\')">' + ic('plus') + ' New tax invoice</button><button class="btn o" onclick="anCopyForm()">' + ic('mail') + ' Copy the customer form link</button><a class="btn o" href="invoice.html" target="_blank" rel="noopener">' + ic('eye') + ' Open the form</a></div>';
     var reqL = ttList({ id: 'an-requests', page: 'analytics', rows: rq, ph: 'Search order, company, VAT no…', noViews: true,
       search: function (r) { return [r.order_ref, r.company, r.vat_no, r.contact_name, r.email, r.phone].join(' '); },
@@ -463,6 +542,7 @@
     var invL = ttList({ id: 'an-invoices', page: 'analytics', rows: inv, ph: 'Search number, order, customer…', noViews: true,
       search: function (i) { return [i.number, i.order_name, (i.bill_to || {}).name, (i.bill_to || {}).vat_no].join(' '); },
       filters: [{ k: 'st', l: 'Status', opts: [['issued', 'Issued'], ['void', 'Void']], test: function (i, v) { return i.status === v; } },
+                { k: 'pay', l: 'Payment', opts: [['unpaid', 'Unpaid'], ['paid', 'Paid'], ['refunded', 'Refunded']], test: function (i, v) { return i.status === 'issued' && (i.pay_status || 'unpaid') === v; } },
                 { k: 'm', l: 'Month', opts: inv.map(function (i) { return mk(i.issued_at); }).filter(function (v, x, a) { return a.indexOf(v) === x; }).map(function (m) { return [m, mLabel(m)]; }), test: function (i, v) { return mk(i.issued_at) === v; } }],
       empty: 'No invoices yet.',
       cols: [{ k: 'n', l: 'Number', html: function (i) { return '<b>' + esc(i.number) + '</b>'; }, text: function (i) { return i.number; } },
@@ -473,9 +553,15 @@
         { k: 'v', l: 'VAT', num: true, html: function (i) { return m$(i.vat); }, text: function (i) { return i.vat; }, sort: function (i) { return Number(i.vat); } },
         { k: 't', l: 'Total', num: true, html: function (i) { return '<b>' + m$(i.total) + '</b>'; }, text: function (i) { return i.total; }, sort: function (i) { return Number(i.total); } },
         { k: 'st', l: 'Status', html: function (i) { return i.status === 'void' ? '<span class="ostat" style="--sc:#b23a48">void</span>' : '<span class="ostat" style="--sc:#2e8770">issued</span>'; }, text: function (i) { return i.status; } },
+        { k: 'pay', l: 'Payment', html: payPill, text: function (i) { return i.status === 'void' ? '' : (i.pay_status || 'unpaid') + (i.pay_method ? ' · ' + i.pay_method : '') + (i.paid_at ? ' · ' + dk(i.paid_at) : ''); }, sort: function (i) { return i.status === 'void' ? 3 : i.pay_status === 'paid' ? 1 : i.pay_status === 'refunded' ? 2 : 0; } },
         { k: 'by', l: 'By', html: function (i) { return esc(i.issued_by || ''); }, text: function (i) { return i.issued_by || ''; } },
-        { k: 'a', l: '', csv: false, sortable: false, html: function (i) { return '<div class="il-acts"><button class="btn o s" onclick="anInvoicePrint(' + i.id + ')">' + ic('eye') + ' Print</button>' + (i.status === 'issued' ? '<button class="btn o s" onclick="anInvoiceVoid(' + i.id + ')">Void</button>' : '') + '</div>'; } }],
-      foot: function (rs) { var ok = rs.filter(function (i) { return i.status === 'issued'; }), s = function (f) { return m$(ok.reduce(function (t, i) { return t + Number(i[f]); }, 0)); }; return '<tr><th colspan="4">Total issued (' + ok.length + ')</th><th class="num">' + s('subtotal') + '</th><th class="num">' + s('vat') + '</th><th class="num">' + s('total') + '</th><th colspan="3"></th></tr>'; } });
+        { k: 'a', l: '', csv: false, sortable: false, html: function (i) {
+          var live = i.status === 'issued', up = live && (i.pay_status || 'unpaid') === 'unpaid';
+          return '<div class="il-acts"><button class="btn o s" onclick="anInvoicePrint(' + i.id + ')">' + ic('eye') + ' Print</button>' +
+            (up ? '<button class="btn g s" onclick="anPayLink(' + i.id + ')">Pay link</button><button class="btn o s" onclick="anPaidDlg(' + i.id + ')">' + ic('check') + ' Paid</button>' : '') +
+            (live && i.pay_status === 'paid' ? '<button class="btn o s" onclick="anUnpaid(' + i.id + ')">Not paid</button>' : '') +
+            (live ? '<button class="btn o s" onclick="anInvoiceVoid(' + i.id + ')">Void</button>' : '') + '</div>'; } }],
+      foot: function (rs) { var ok = rs.filter(function (i) { return i.status === 'issued'; }), s = function (f) { return m$(ok.reduce(function (t, i) { return t + Number(i[f]); }, 0)); }, un = ok.filter(function (i) { return (i.pay_status || 'unpaid') === 'unpaid'; }); return '<tr><th colspan="4">Total issued (' + ok.length + ')</th><th class="num">' + s('subtotal') + '</th><th class="num">' + s('vat') + '</th><th class="num">' + s('total') + '</th><th>' + m$(un.reduce(function (t, i) { return t + Number(i.total); }, 0)) + ' unpaid</th><th colspan="2"></th></tr>'; } });
     var c = S().company, miss = !c.vat_no || !c.address;
     return k + (miss ? '<div class="an-note warn">' + ic('alert') + '<div>Your company VAT / MOF number or address is empty, so invoices print without them. <a href="#" onclick="anTab(\'settings\');return false">Add them in Settings</a>.</div></div>' : '') + acts +
       '<h3 class="an-h">Invoice details sent by customers</h3>' + reqL + '<h3 class="an-h">Invoices issued</h3>' + invL;
@@ -533,6 +619,17 @@
   }
 
   /* ── Settings ── */
+  function paySettings() {
+    var P = S().pay, M = (A.fin && A.fin.montypay) || {};
+    return '<div class="panel an-p"><h3>' + ic('lock') + ' Card payments — MontyPay pay links</h3>' +
+      '<p class="muted an-sub">Each invoice gets a <b>Pay link</b> (Invoices tab). The customer pays by card on MontyPay\'s secure page; the money goes to the merchant account linked to the bank, and the invoice turns paid here by itself.</p>' +
+      '<div class="an-note' + (M.ready ? '' : ' warn') + '">' + ic(M.ready ? 'check' : 'alert') + '<div>' + (M.ready ? 'MontyPay keys are set on the server.' : 'MontyPay keys are <b>not set</b> on the server yet (Supabase → Edge Functions → Secrets: <code>MONTYPAY_CHECKOUT_URL</code>, <code>MONTYPAY_MERCHANT_KEY</code>, <code>MONTYPAY_PASSWORD</code>).') +
+      '<br>Notification URL to give MontyPay: <code style="word-break:break-all">' + esc(M.notify_url || '') + '</code></div></div>' +
+      '<div class="an-form" id="an-set-payments"><label>Card payment<span class="an-cb"><input type="checkbox" name="card_enabled"' + (P.card_enabled ? ' checked' : '') + '> Show the "Pay by card" button on pay links</span></label>' +
+      '<label>Signature<select name="digest"><option value="md5"' + (P.digest !== 'sha256' ? ' selected' : '') + '>MD5 (MontyPay default)</option><option value="sha256"' + (P.digest === 'sha256' ? ' selected' : '') + '>SHA256 (only if MontyPay switched it on)</option></select></label>' +
+      '<label>Other ways to pay, shown on the pay page<input name="whish_note" maxlength="300" value="' + esc(P.whish_note || '') + '"><small class="muted">For example: Whish to 70 341 002, or cash on delivery.</small></label>' +
+      '<p><button class="btn p s" onclick="anSaveSettings(\'payments\')">' + ic('save') + ' Save</button></p></div></div>';
+  }
   function settings() {
     var s = S(), c = s.company, t = s.tax, k = s.costs;
     var f = function (n, l, v, type, hint) { return '<label>' + l + (type === 'checkbox' ? '<span class="an-cb"><input type="checkbox" name="' + n + '"' + (v ? ' checked' : '') + '> ' + (hint || '') + '</span>' : '<input name="' + n + '" type="' + (type || 'text') + '"' + (type === 'number' ? ' step="any"' : '') + ' value="' + esc(v == null ? '' : v) + '">' + (hint ? '<small class="muted">' + hint + '</small>' : '')) + '</label>'; };
@@ -543,7 +640,7 @@
       f('invoice_prefix', 'Invoice number prefix', t.invoice_prefix, 'text', 'Numbers look like ' + esc(t.invoice_prefix || 'TT') + '-' + new Date().getFullYear() + '-00001') + '<p><button class="btn p s" onclick="anSaveSettings(\'tax\')">' + ic('save') + ' Save</button></p></div></div>' +
       '<div class="panel an-p"><h3>' + ic('scale') + ' Cost assumptions</h3><div class="an-form" id="an-set-costs">' + f('default_food_cost_pct', 'Default food cost (% of price before VAT)', k.default_food_cost_pct, 'number', 'Used for products whose recipe has no ingredient cost yet') +
       f('packaging_per_order', 'Packaging per order ($)', k.packaging_per_order, 'number') + f('delivery_per_order', 'Delivery cost per order ($)', k.delivery_per_order, 'number') + f('payment_fee_pct', 'Payment fees (% of sales)', k.payment_fee_pct, 'number', 'Card / online payment commission') +
-      '<p><button class="btn p s" onclick="anSaveSettings(\'costs\')">' + ic('save') + ' Save</button></p></div></div></div></div>' +
+      '<p><button class="btn p s" onclick="anSaveSettings(\'costs\')">' + ic('save') + ' Save</button></p></div></div></div></div>' + paySettings() +
       '<p class="muted">Saved on the server: every computer sees the same settings. Changing the VAT rate does not change invoices already issued.</p>';
   }
 
@@ -563,5 +660,6 @@
     return head + tabs + body;
   };
   window.ttAnalytics = { load: load, hasCode: function () { return !!code(); }, ready: function () { return !!(A.sh && A.fin); },
-    summary: function () { if (!A.sh || !A.fin) return null; var R = reportData(); return { P: R.P, L: R.L, cac: R.cac, period: A.period, requests: (A.fin.requests || []).filter(function (r) { return r.status === 'new'; }).length }; } };
+    summary: function () { if (!A.sh || !A.fin) return null; var R = reportData(); return { P: R.P, L: R.L, cac: R.cac, period: A.period, requests: (A.fin.requests || []).filter(function (r) { return r.status === 'new'; }).length,
+      unpaid: unpaid().length, unpaidTotal: unpaid().reduce(function (t, i) { return t + Number(i.total); }, 0) }; } };
 })();

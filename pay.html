@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pay your invoice — Tiny Tummy</title>
+  <meta name="description" content="Pay your Tiny Tummy invoice securely by card.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261201d">
+  <link rel="stylesheet" href="css/care.css?v=20261201a">
+  <link rel="icon" type="image/png" href="images/tt-logo-mark.png">
+</head>
+<body>
+
+<div class="bar">🚚 Order before 3:00 PM for next-day delivery — everywhere in Lebanon (except Sundays)</div>
+
+<header class="site">
+  <div class="nav">
+    <a class="logo" href="index.html" aria-label="Tiny Tummy — home"><img src="images/tt-logo.png" alt="Tiny Tummy — huge love in a plate" width="169" height="59"></a>
+    <button class="nav-toggle" onclick="ttNavToggle()" aria-label="Menu">☰</button>
+    <nav class="links">
+      <a href="index.html">Home</a>
+      <a href="products.html">Menu</a>
+      <a href="why-us.html">Why Us?</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="contact.html">Contact</a>
+      <a href="family.html" class="nav-portal">Family portal</a>
+    </nav>
+  </div>
+</header>
+<main class="care-main">
+  <div class="care-auth" style="max-width:640px">
+    <span class="care-kicker">Payment</span>
+    <div class="care-card" id="pay-box">
+      <p class="care-muted">Loading your invoice…</p>
+    </div>
+    <p class="care-muted" style="font-size:.82rem;margin-top:12px">Card payments are processed on the secure page of MontyPay, our licensed payment provider. Tiny Tummy never sees or stores your card number.</p>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="foot">
+    <div>
+      <img class="foot-logo" src="images/tt-logo.png" alt="Tiny Tummy — huge love in a plate" width="169" height="59">
+      <p>Your baby's best mealstone. Healthy, delicious and diverse meals for babies and toddlers, made in Lebanon.</p>
+    </div>
+    <div>
+      <h4>Explore</h4>
+      <ul>
+        <li><a href="products.html">Menu</a></li>
+        <li><a href="why-us.html">Why Us?</a></li>
+        <li><a href="how-it-works.html">How It Works</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="family.html">👨‍👩‍👧 Family portal</a></li>
+        <li><a href="doctor.html">🩺 For doctors</a></li>
+        <li><a href="invoice.html">🧾 Tax invoice request</a></li>
+        <li><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms</a></li>
+        <li><a href="dashboard.html">🔐 Staff dashboard</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Get in touch</h4>
+      <ul>
+        <li><a href="tel:+96170341002">📞 +961 70 341 002</a></li>
+        <li><a href="https://wa.me/96170341002" target="_blank" rel="noopener">💬 WhatsApp +961 70 341 002</a></li>
+        <li><a href="mailto:tinytummylb@outlook.com">✉️ tinytummylb@outlook.com</a></li>
+        <li><a href="https://www.instagram.com/tinytummylb/" target="_blank" rel="noopener">📷 @tinytummylb</a></li>
+        <li><a href="https://www.facebook.com/tinytummylb/" target="_blank" rel="noopener">👍 Tiny Tummy on Facebook</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="copyright">© Tiny Tummy Lebanon. All rights reserved.</div>
+</footer>
+
+<script src="js/products-data.js?v=20261201b"></script>
+<script src="js/icons.js"></script>
+<script src="js/site.js?v=20261201b"></script>
+<script>
+  (function () {
+    var FN = 'https://onjbwhkmmtqnymhjnplw.supabase.co/functions/v1/tt-finance';
+    var q = new URLSearchParams(location.search), t = (q.get('i') || '').trim(), ret = q.get('r'), box = document.getElementById('pay-box'), tries = 0;
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function money(n, c) { return (c && c !== 'USD' ? c + ' ' : '$') + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function day(d) { return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; }
+    function fail(m) { box.innerHTML = '<h2>Payment</h2><p class="care-err">' + esc(m) + '</p><p>Questions? <a href="https://wa.me/96170341002" target="_blank" rel="noopener">WhatsApp +961 70 341 002</a></p>'; }
+    if (!/^[0-9a-f]{24,64}$/.test(t)) { fail('This payment link is not complete. Please open the exact link you received.'); return; }
+    function show(d) {
+      var i = d.invoice, due = i.balance != null ? Number(i.balance) : Number(i.total), paid = i.pay_status === 'paid' || (i.status === 'issued' && due <= 0.005 && !Number(i.credited));
+      var lines = (i.lines || []).map(function (l) { return '<tr><td>' + esc(l.desc) + (l.qty !== 1 ? ' <span class="care-muted">× ' + esc(l.qty) + '</span>' : '') + '</td><td style="text-align:right">' + money(l.amount, i.currency) + '</td></tr>'; }).join('');
+      var h = '<h2>Invoice ' + esc(i.number) + '</h2><p class="care-muted">' + esc(d.seller) + ' · ' + day(i.issued_at) + (i.order_name ? ' · order ' + esc(i.order_name) : '') + (i.bill_to ? '<br>For ' + esc(i.bill_to) : '') + '</p>' +
+        '<table style="width:100%;border-collapse:collapse;margin:12px 0">' + lines +
+        '<tr><td class="care-muted">Of which VAT ' + Number(i.vat_rate) + '%</td><td class="care-muted" style="text-align:right">' + money(i.vat, i.currency) + '</td></tr>' +
+        '<tr><td style="border-top:2px solid currentColor;padding-top:6px"><b>Total</b></td><td style="border-top:2px solid currentColor;padding-top:6px;text-align:right"><b>' + money(i.total, i.currency) + '</b></td></tr>' +
+        (Number(i.credited) ? '<tr><td class="care-muted">Credit note</td><td class="care-muted" style="text-align:right">−' + money(i.credited, i.currency) + '</td></tr>' : '') +
+        (Number(i.amount_paid) ? '<tr><td class="care-muted">Already paid</td><td class="care-muted" style="text-align:right">−' + money(i.amount_paid, i.currency) + '</td></tr>' : '') +
+        ((Number(i.credited) || Number(i.amount_paid)) && i.status === 'issued' ? '<tr><td><b>Balance due</b></td><td style="text-align:right"><b>' + money(due, i.currency) + '</b></td></tr>' : '') +
+        (i.due_date && due > 0.005 && i.status === 'issued' ? '<tr><td class="care-muted">Due date</td><td class="care-muted" style="text-align:right">' + day(i.due_date) + '</td></tr>' : '') + '</table>';
+      if (i.status === 'void' || i.status === 'cancelled' || i.pay_status === 'credited') h += '<p class="care-err">This invoice was cancelled' + (i.status === 'cancelled' || i.pay_status === 'credited' ? ' by a credit note' : '') + '. Nothing to pay.</p>';
+      else if (paid) h += '<p class="care-ok" style="font-size:1.1rem">✅ <b>Paid</b>' + (i.paid_at ? ' on ' + day(i.paid_at) : '') + '. Thank you!</p>';
+      else if (i.pay_status === 'refunded') h += '<p class="care-muted">This payment was refunded.</p>';
+      else {
+        if (ret === 'ok') h += '<p class="care-muted" id="pay-wait">Thank you! We are confirming your payment with the bank…</p>';
+        if (ret === 'cancel') h += '<p class="care-err">The payment was not completed. You can try again.</p>';
+        if (d.card) h += '<div id="pay-msg"></div><button class="care-btn g" id="pay-btn" style="width:100%">Pay ' + money(due, i.currency) + ' by card</button><p class="care-muted" style="font-size:.82rem;margin-top:8px">Visa, Mastercard and other cards, from Lebanon or abroad.</p>';
+        else h += '<p class="care-muted">Card payment is not open for this invoice yet. Please contact us to pay.</p>';
+        if (d.whish_note) h += '<p class="care-muted" style="margin-top:10px">Other ways to pay: ' + esc(d.whish_note) + '</p>';
+      }
+      box.innerHTML = h;
+      var b = document.getElementById('pay-btn'); if (b) b.onclick = start;
+      if (ret === 'ok' && !paid && tries < 20) { tries++; setTimeout(load, 3000); }
+      else if (ret === 'ok' && !paid) { var w = document.getElementById('pay-wait'); if (w) w.textContent = 'Your payment is still being confirmed. If your card was charged, there is nothing more to do: the invoice will show as paid shortly.'; }
+    }
+    function load() {
+      fetch(FN + '?action=pay_info&t=' + encodeURIComponent(t)).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d.ok) { fail(d.error || 'This payment link is not valid.'); return; } show(d);
+      }, function () { fail('No connection. Please check your internet and reload the page.'); });
+    }
+    function start() {
+      var b = document.getElementById('pay-btn'), m = document.getElementById('pay-msg');
+      b.disabled = true; b.textContent = 'Opening the secure payment page…'; m.className = ''; m.textContent = '';
+      fetch(FN + '?action=pay_start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, back: location.origin + location.pathname }) })
+        .then(function (r) { return r.json(); }).then(function (d) {
+          if (d.ok && d.url) { location.href = d.url; return; }
+          if (d.ok && d.paid) { ret = null; load(); return; }
+          b.disabled = false; b.textContent = 'Try again'; m.className = 'care-err'; m.textContent = d.error || 'Something went wrong. Please try again.';
+        }, function () { b.disabled = false; b.textContent = 'Try again'; m.className = 'care-err'; m.textContent = 'No connection. Please check your internet and try again.'; });
+    }
+    load();
+  })();
+</script>
+<script src="js/help.js"></script>
+</body>
+</html>
