@@ -23,7 +23,7 @@
 //
 // Finance books (books.ts, staff code): GET ?action=books returns everything the Finance page shows;
 // POST issue_doc, credit_note, correct_invoice, convert_proforma, proforma_status, receipt, receipt_apply, void_receipt,
-// journal_post, journal_reverse, account_save, set_next, payroll_post, payroll_reverse, close_post,
+// journal_post, journal_reverse, account_save, set_next, customer_numbers, payroll_post, payroll_reverse, close_post,
 // send_emails, email_preview, recalc_all. Email: Edge Function secret BREVO_API_KEY (Brevo transactional).
 import { createClient, SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { crypto as stdCrypto } from 'jsr:@std/crypto@1';
