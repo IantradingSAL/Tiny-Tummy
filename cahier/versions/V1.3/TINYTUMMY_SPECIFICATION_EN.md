@@ -85,6 +85,11 @@ particular order, customer or invoice) are not.
   statement of account with running balance for any period, to print or
   email; NSSF shares can be a % of the salary or a flat amount
   (04/12/2026, #33).
+- **Online-store orders count as invoices**: every order not cancelled
+  appears in Finance as an invoice with the order number, on the customer
+  page and statement; paid orders are settled, pending ones are still to
+  collect; a tax invoice with a TT number can be issued from an order
+  (04/12/2026, #34).
 - **Buy online on the website**: the menu shows the store's live products
   with prices and a *Buy online* button to the Shopify checkout; WhatsApp
   stays available (01/12/2026, #17).
@@ -823,7 +828,19 @@ itself. Tabs:
   payment can pay several invoices or part of one (*Partially paid* and the
   balance). Card payments on the pay link record themselves. A payment can
   be cancelled with a reason; its invoices reopen.
-- **Customers**: one line per customer (grouped by the bill-to name) with
+- **Online-store orders as invoices**: each store order that is not
+  cancelled or voided counts as an invoice numbered with the order
+  (#5793), dated on the order, with the customer, lines, VAT and total of
+  the order and a due date after the payment terms. Paid orders are
+  settled (a payment on the same day in the statement); pending ones stay
+  to collect until the store marks them paid; refunded ones show as
+  refunded. They appear in Invoices (chip *Order*, Source filter
+  *Online-store orders*), in Customers, the customer page and statement,
+  and in the receivables of Overview and Performance. They are not posted
+  one by one: the month close books store sales in the journal. *Tax
+  invoice* on an order opens a TT-numbered tax invoice filled from the
+  order; once issued, the order shows only as that invoice.
+- **Customers**: one line per customer (grouped by name, orders included) with
   invoiced, credit notes, received, unused credits, overdue, receivables
   and last activity (filters: has a balance, overdue, unused credit, no
   email). A customer's page shows their contact details and totals, with
@@ -910,6 +927,7 @@ itself. Tabs:
 - Finance page (the books): fiscal year and numbering settings, invoices with VAT per line, credit notes full or partial with VAT reversed, invoice correction (credit note + new invoice with all the data), proformas, part payments and refunds, collections with aging, email reminders, statements and templates, double-entry journal, ledger, trial balance, P&L, balance sheet, VAT return, chart of accounts, month close and lock, payroll with NSSF, performance ratios, interactive charts and light / dark mode; pay page shows the balance due; Ask me answers receivables, cash, credit notes, payroll (04/12/2026, #33).
 - Finance → Customers: list of customers with receivables, overdue and unused credits; customer page with transactions, customer payments with the unused amount and *Apply* to open invoices, statement of account with running balance for any period, printed or emailed; NSSF shares as a % of salary (with a salary ceiling) or a flat amount, and a per-person amount in Payroll; Ask me opens a customer's statement (04/12/2026, #33).
 - Invoices paid by card: Pay link per tax invoice (permanent link, copy or WhatsApp), public pay page pay.html, payment through MontyPay's hosted Checkout with signed notifications that mark the invoice paid, status check as a safety net, refunds and voids followed; payment status, Payment filter and Unpaid tile in Analytics → Invoices; Paid / Not paid for money received another way; card-payment settings; Ask me answers "unpaid" (04/12/2026, #33).
+- Online-store orders count as invoices in Finance (Invoices, Customers, statement of account, receivables), paid or still to collect from the store's payment status; Tax invoice from an order; the order picker reads the stored order fields (04/12/2026, #34).
 
 - Online store connected: Shopify orders, customers and products synced every 30 minutes into the new page Sales → Shopify Store, with List views (search, filters, sortable columns, totals, CSV, saved views), tiles and Sync now (01/12/2026, #16).
 - New permission *Shopify store* (manager by default) and staff access code; Shopify key kept on the server, expiring and renewed automatically, calls allowed only from the server's network (01/12/2026, #16).
