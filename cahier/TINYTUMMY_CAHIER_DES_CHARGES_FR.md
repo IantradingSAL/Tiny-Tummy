@@ -91,6 +91,11 @@ reprises.
   et un relevé de compte avec solde progressif pour toute période, à
   imprimer ou envoyer par email ; les parts CNSS peuvent être un % du
   salaire ou un montant fixe (04/12/2026, #33).
+- **Les commandes de la boutique comptent comme factures** : chaque
+  commande non annulée apparaît dans Finance comme une facture au numéro de
+  la commande, sur la fiche client et le relevé ; les commandes payées sont
+  soldées, celles en attente restent à encaisser ; une facture fiscale
+  numérotée TT peut être émise depuis une commande (04/12/2026, #34).
 - **Acheter en ligne sur le site** : le menu affiche les produits en direct de
   la boutique avec leurs prix et un bouton *Acheter en ligne* vers le paiement
   Shopify ; WhatsApp reste disponible (01/12/2026, #17).
@@ -924,7 +929,21 @@ paiement passe son écriture tout seul. Onglets :
   d'une seule (*Partiellement payée* et le solde). Les paiements par carte
   sur le lien s'enregistrent tout seuls. Un paiement peut être annulé avec
   un motif ; ses factures se rouvrent.
-- **Clients** : une ligne par client (regroupé par le nom facturé) avec
+- **Commandes de la boutique comme factures** : chaque commande non annulée
+  ni annulée compte comme une facture au numéro de la
+  commande (#5793), datée du jour de la commande, avec le client, les
+  lignes, la TVA et le total de la commande et une échéance selon le délai
+  de paiement. Les commandes payées sont soldées (un paiement le même jour
+  dans le relevé) ; celles en attente restent à encaisser jusqu'à ce que la
+  boutique les marque payées ; les remboursées apparaissent remboursées.
+  Elles figurent dans Factures (pastille *Commande*, filtre Source
+  *Commandes de la boutique*), dans Clients, la fiche et le relevé du
+  client, et dans les créances de l'Aperçu et de la Performance. Elles ne
+  sont pas passées une à une : la clôture du mois enregistre les ventes de
+  la boutique au journal. *Facture fiscale* sur une commande ouvre une
+  facture numérotée TT remplie depuis la commande ; une fois émise, la
+  commande n'apparaît plus que sous cette facture.
+- **Clients** : une ligne par client (regroupé par nom, commandes comprises) avec
   facturé, avoirs, encaissé, crédits non utilisés, en retard, créances et
   dernière activité (filtres : a un solde, en retard, crédit non utilisé,
   sans email). La fiche d'un client montre ses coordonnées et ses totaux,
@@ -1018,6 +1037,7 @@ paiement passe son écriture tout seul. Onglets :
 - Page Finance (la comptabilité) : réglages de l'exercice et de la numérotation, factures avec TVA par ligne, avoirs totaux ou partiels avec TVA annulée, correction de facture (avoir + nouvelle facture avec toutes les données), proformas, paiements partiels et remboursements, recouvrement avec ancienneté, relances par email, relevés et modèles, journal en partie double, grand livre, balance, compte de résultat, bilan, déclaration de TVA, plan comptable, clôture et verrouillage du mois, paie avec la CNSS, ratios de performance, graphiques interactifs et mode clair / sombre ; la page de paiement affiche le solde dû ; Ask me répond sur les créances, la trésorerie, les avoirs, la paie (04/12/2026, #33).
 - Finance → Clients : liste des clients avec créances, retards et crédits non utilisés ; fiche client avec transactions, paiements du client avec le montant non utilisé et *Imputer* sur les factures ouvertes, relevé de compte avec solde progressif pour toute période, imprimé ou envoyé par email ; parts CNSS en % du salaire (avec plafond) ou en montant fixe, et montant par personne dans la Paie ; Ask me ouvre le relevé d'un client (04/12/2026, #33).
 - Factures payées par carte : lien de paiement par facture fiscale (lien permanent, copie ou WhatsApp), page publique de paiement pay.html, paiement par la page Checkout hébergée de MontyPay avec notifications signées qui marquent la facture payée, vérification de l'état par sécurité, remboursements et annulations repris ; statut de paiement, filtre Paiement et tuile Impayé dans Analytique → Factures ; Payée / Non payée pour un paiement reçu autrement ; réglages du paiement par carte ; Ask me répond à « unpaid » (04/12/2026, #33).
+- Les commandes de la boutique comptent comme factures dans Finance (Factures, Clients, relevé de compte, créances), payées ou à encaisser selon le statut de paiement de la boutique ; Facture fiscale depuis une commande ; le choix de commande lit les champs enregistrés de la commande (04/12/2026, #34).
 
 - Boutique en ligne connectée : commandes, clients et produits Shopify synchronisés toutes les 30 minutes dans la nouvelle page Ventes → Boutique Shopify, avec vues Liste (recherche, filtres, colonnes triables, totaux, CSV, vues enregistrées), tuiles et Synchroniser (01/12/2026, #16).
 - Nouvelle permission *Boutique Shopify* (responsable par défaut) et code d'accès du personnel ; clé Shopify conservée sur le serveur, à expiration et renouvelée automatiquement, appels autorisés uniquement depuis le réseau du serveur (01/12/2026, #16).
