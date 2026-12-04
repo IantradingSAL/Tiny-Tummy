@@ -72,6 +72,11 @@ reprises.
   coût d'acquisition (CAC), coûts par produit et compte de résultat mensuel,
   TVA, factures fiscales numérotées avec un formulaire client pour les
   coordonnées de facturation, et un rapport complet imprimable (01/12/2026, #25).
+- **Factures payées par carte** : chaque facture fiscale a un lien de
+  paiement à envoyer par WhatsApp ; le client paie par carte sur la page
+  sécurisée de MontyPay (le prestataire de paiement agréé) et la facture
+  passe *payée* toute seule ; un paiement reçu autrement est marqué payé à la
+  main (04/12/2026, #33).
 - **Acheter en ligne sur le site** : le menu affiche les produits en direct de
   la boutique avec leurs prix et un bouton *Acheter en ligne* vers le paiement
   Shopify ; WhatsApp reste disponible (01/12/2026, #17).
@@ -214,6 +219,9 @@ checklist ISO, programmes, livreurs) est présente.
   courantes ; le reste est renvoyé vers WhatsApp.
 - Un lien discret *Tableau de bord* en pied de page ; il est inutilisable sans
   identifiant du personnel.
+- **Payer une facture** (`pay.html`, accessible seulement depuis un lien de
+  paiement, non indexée) : affiche la facture et un bouton *Payer par carte*
+  (section 13).
 
 ## 3. Espace famille
 
@@ -829,15 +837,40 @@ le serveur, donc chaque ordinateur voit les mêmes.
   commande, la société, le numéro TVA / MOF, l'adresse et le contact ; les
   demandes apparaissent dans l'onglet Factures avec *Émettre* et *Refuser*.
   Le formulaire est contrôlé et plafonné côté serveur.
+- **Paiements** : chaque facture émise indique *impayée*, *payée* (comment
+  et quand) ou *remboursée*, avec un filtre Paiement et une tuile *Impayé*
+  (montant à encaisser). **Lien de paiement** donne à la facture un lien
+  permanent et impossible à deviner (`pay.html?i=…`) à copier ou à envoyer
+  par WhatsApp ; le client voit la facture et appuie sur *Payer par carte*.
+  Le serveur ouvre alors une session MontyPay Checkout (page de paiement
+  hébergée : cartes du Liban ou de l'étranger, 3-D Secure) — les numéros de
+  carte n'arrivent jamais chez Tiny Tummy, et l'argent va sur le compte
+  commerçant relié à la banque de la société. MontyPay envoie une
+  notification signée au serveur, qui vérifie la signature et le montant et
+  marque la facture payée ; chaque tentative et chaque notification sont
+  conservées. Par sécurité, le serveur demande aussi à MontyPay l'état des
+  tentatives ouvertes (quand la page de paiement est rouverte, ou *Vérifier
+  auprès de MontyPay* dans le tableau de bord). Une facture payée ne peut
+  plus être payée une seconde fois ; un remboursement ou une annulation fait
+  chez MontyPay est repris. **Payée** enregistre un paiement reçu autrement
+  (espèces, virement, Whish, OMT, terminal de carte, chèque) avec montant,
+  date et référence ; **Non payée** l'annule.
 - **Rapport complet** : une page imprimable (Imprimer → PDF) avec synthèse,
   clients / LTV / CAC, compte de résultat mensuel, marges produits, TVA et
   factures ; exports CSV des chiffres mensuels, des commandes avec TVA et
   coût, et des nouveaux clients avec CAC.
 - **Réglages** : coordonnées de la société imprimées sur les factures, taux
   de TVA, prix TTC, préfixe des factures, % de coût matière par défaut, coût
-  d'emballage et de livraison par commande, % de frais de paiement.
-- Ask me répond à « LTV », « CAC », « margin », « VAT », « invoice ». Base :
-  `supabase/schema8_finance.sql` (fermée au public) ; code serveur :
+  d'emballage et de livraison par commande, % de frais de paiement ;
+  paiement par carte : le bouton *Payer par carte* activé ou non, le type de
+  signature (MD5 par défaut, SHA256 si MontyPay l'a activé), les autres
+  moyens de paiement affichés sur la page de paiement, si les clés MontyPay
+  sont en place, et l'adresse de notification à donner à MontyPay. La clé
+  commerçant, le mot de passe et l'adresse Checkout de MontyPay sont des
+  secrets du serveur, jamais dans la base ni dans le navigateur.
+- Ask me répond à « LTV », « CAC », « margin », « VAT », « invoice »,
+  « unpaid », « pay link ». Base : `supabase/schema8_finance.sql` et
+  `supabase/schema10_payments.sql` (fermées au public) ; code serveur :
   `supabase/functions/tt-finance`.
 
 ---
@@ -868,6 +901,8 @@ le serveur, donc chaque ordinateur voit les mêmes.
 # Annexe — Historique des versions
 
 ### V1.3 — 01/12/2026 (mise en service le 01/12/2026)
+
+- Factures payées par carte : lien de paiement par facture fiscale (lien permanent, copie ou WhatsApp), page publique de paiement pay.html, paiement par la page Checkout hébergée de MontyPay avec notifications signées qui marquent la facture payée, vérification de l'état par sécurité, remboursements et annulations repris ; statut de paiement, filtre Paiement et tuile Impayé dans Analytique → Factures ; Payée / Non payée pour un paiement reçu autrement ; réglages du paiement par carte ; Ask me répond à « unpaid » (04/12/2026, #33).
 
 - Boutique en ligne connectée : commandes, clients et produits Shopify synchronisés toutes les 30 minutes dans la nouvelle page Ventes → Boutique Shopify, avec vues Liste (recherche, filtres, colonnes triables, totaux, CSV, vues enregistrées), tuiles et Synchroniser (01/12/2026, #16).
 - Nouvelle permission *Boutique Shopify* (responsable par défaut) et code d'accès du personnel ; clé Shopify conservée sur le serveur, à expiration et renouvelée automatiquement, appels autorisés uniquement depuis le réseau du serveur (01/12/2026, #16).

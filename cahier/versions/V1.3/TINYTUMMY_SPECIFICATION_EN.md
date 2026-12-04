@@ -68,6 +68,10 @@ particular order, customer or invoice) are not.
   acquisition cost (CAC), product costing and monthly P&L, VAT, numbered tax
   invoices with a customer form for invoice details, and a full printable
   report (01/12/2026, #25).
+- **Invoices paid by card**: each tax invoice has a pay link to send by
+  WhatsApp; the customer pays by card on the secure page of MontyPay (the
+  licensed payment provider) and the invoice turns *paid* by itself; money
+  received another way is marked paid by hand (04/12/2026, #33).
 - **Buy online on the website**: the menu shows the store's live products
   with prices and a *Buy online* button to the Shopify checkout; WhatsApp
   stays available (01/12/2026, #17).
@@ -195,6 +199,8 @@ checklist, programs, delivery agents) is present.
   questions; anything else is sent to WhatsApp.
 - A discreet *Staff dashboard* link in the footer; the dashboard is useless
   without a staff login.
+- **Pay an invoice** (`pay.html`, reached only from a pay link, not
+  indexed): shows the invoice and a *Pay by card* button (section 13).
 
 ## 3. Family Portal
 
@@ -738,15 +744,37 @@ they are saved on the server, so every computer sees the same ones.
   (linked in every page's footer) collects the order number, company, VAT /
   MOF number, address and contact; requests appear in the Invoices tab with
   *Issue* and *Reject*. The form is validated and capped on the server.
+- **Payments**: each issued invoice shows *unpaid*, *paid* (how and when)
+  or *refunded*, with a Payment filter and an *Unpaid* tile (amount to
+  collect). **Pay link** gives the invoice a permanent, unguessable link
+  (`pay.html?i=…`) to copy or send on WhatsApp; the customer sees the
+  invoice and presses *Pay by card*. The server then opens a MontyPay
+  Checkout session (hosted payment page: cards from Lebanon or abroad, 3-D
+  Secure) — card numbers never reach Tiny Tummy, and the money goes to the
+  merchant account linked to the company's bank. MontyPay sends a signed
+  notification to the server, which checks the signature and the amount
+  and marks the invoice paid; each attempt and each notification is kept.
+  As a safety net the server also asks MontyPay for the state of open
+  attempts (when the pay page is reopened, or *Check with MontyPay* in the
+  dashboard). A paid invoice can no longer be paid again; a refund or void
+  made at MontyPay is reflected. **Paid** marks money received another way
+  (cash, bank transfer, Whish, OMT, card machine, cheque) with amount, date
+  and reference; **Not paid** undoes it.
 - **Full report**: one printable page (Print → Save as PDF) with summary,
   customers / LTV / CAC, monthly P&L, product margins, VAT and invoices; CSV
   downloads of monthly figures, orders with VAT and cost, and new customers
   with CAC.
 - **Settings**: company details printed on invoices, VAT rate, prices
   include VAT, invoice prefix, default food cost %, packaging and delivery
-  cost per order, payment fee %.
-- Ask me answers "LTV", "CAC", "margin", "VAT", "invoice". Database:
-  `supabase/schema8_finance.sql` (closed to the public); server code:
+  cost per order, payment fee %; card payments: the *Pay by card* button on
+  or off, the signature type (MD5 by default, SHA256 if MontyPay switched
+  it), other ways to pay shown on the pay page, whether the MontyPay keys
+  are set, and the notification URL to give MontyPay. The MontyPay merchant
+  key, password and Checkout address are server secrets, never in the
+  database or the browser.
+- Ask me answers "LTV", "CAC", "margin", "VAT", "invoice", "unpaid", "pay
+  link". Database: `supabase/schema8_finance.sql` and
+  `supabase/schema10_payments.sql` (closed to the public); server code:
   `supabase/functions/tt-finance`.
 
 ---
@@ -777,6 +805,8 @@ they are saved on the server, so every computer sees the same ones.
 # Appendix — Version history
 
 ### V1.3 — 01/12/2026 (live on 01/12/2026)
+
+- Invoices paid by card: Pay link per tax invoice (permanent link, copy or WhatsApp), public pay page pay.html, payment through MontyPay's hosted Checkout with signed notifications that mark the invoice paid, status check as a safety net, refunds and voids followed; payment status, Payment filter and Unpaid tile in Analytics → Invoices; Paid / Not paid for money received another way; card-payment settings; Ask me answers "unpaid" (04/12/2026, #33).
 
 - Online store connected: Shopify orders, customers and products synced every 30 minutes into the new page Sales → Shopify Store, with List views (search, filters, sortable columns, totals, CSV, saved views), tiles and Sync now (01/12/2026, #16).
 - New permission *Shopify store* (manager by default) and staff access code; Shopify key kept on the server, expiring and renewed automatically, calls allowed only from the server's network (01/12/2026, #16).

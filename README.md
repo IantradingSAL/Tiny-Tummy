@@ -14,6 +14,8 @@ with a Supabase-backed production dashboard.
 | `how-it-works.html` | Pick → we cook → delivered (next-day before 3 PM) |
 | `contact.html` | Phone / WhatsApp / email + message form |
 | `dashboard.html` | **Ops dashboard** — full operation: orders pipeline (order → kitchen → portioning → QC → dispatch → delivery), lot inventory with BOM + FEFO and auto-requisitions, profit margins, ISO 22000 checklist, complaints with escalation, team chat, push log (sent/delivered/opened), age programs, users & permission matrix. Runs on demo data in the browser until Supabase is connected. |
+| `pay.html` | Customer pay page for an invoice (reached from the dashboard's **Pay link**): shows the invoice and opens MontyPay's secure card page. `noindex` |
+| `supabase/schema10_payments.sql` | Invoice payment status, MontyPay card attempts and signed notifications (run after `schema8_finance.sql`). MontyPay keys are Edge Function secrets: `MONTYPAY_CHECKOUT_URL`, `MONTYPAY_MERCHANT_KEY`, `MONTYPAY_PASSWORD` |
 | `supabase/schema2_operations.sql` | Operations tables (`tt_*`) with `tt_has_perm()` RLS + FEFO consume function + seeds |
 | `cahier/` | **Cahier des charges** (FR) + Specification (EN): `.md` sources, current PDF/Word at fixed names, every version archived in `cahier/versions/`, listed in `versions.json` and in the dashboard (System → Cahier des charges). `node tools/cahier.mjs build` / `rollback V1.0` |
 | `iso22000-checklist.csv` | ISO 22000 template sheet (clause / requirement / status / owner / evidence) |

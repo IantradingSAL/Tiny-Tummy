@@ -34,6 +34,10 @@
     'site-how': { title: 'How it works', intro: 'Three steps: choose your meals, we cook them fresh, and we deliver to your door — next day if you order before 3 PM.', qa: [] },
     'site-contact': { title: 'Contact', intro: 'Talk to us by WhatsApp, phone or email — or fill in the form, which opens WhatsApp with your message ready to send.', qa: [
       ['How does the form work?', 'form send message submit', 'Fill in your name, phone and message, then tap <b>Send on WhatsApp</b> — WhatsApp opens with your message ready; just press send.']] },
+    'site-pay': { title: 'Pay your invoice', intro: 'This page shows your Tiny Tummy invoice and lets you pay it by card. The payment happens on the secure page of MontyPay, our licensed payment provider: Tiny Tummy never sees your card number.', qa: [
+      ['Which cards can I use?', 'card visa mastercard foreign abroad debit credit', 'Visa, Mastercard and other cards, issued in Lebanon or abroad.'],
+      ['I paid but it still says unpaid', 'paid unpaid charged pending confirm', 'The bank confirms the payment within a few seconds; reload the page. If your card was charged, there is nothing more to do. Questions: WhatsApp +961 70 341 002.'],
+      ['Can I pay another way?', 'whish cash transfer other way', 'Yes — any other way is shown under the button, or ask us on WhatsApp +961 70 341 002.']] },
     'site-report': { title: 'Project report', intro: 'The Tiny Tummy Standard: how the kitchen runs ISO 22000 food safety, lot traceability, quality gates and the delivery protocol.', qa: [] },
 
     'family': { title: 'Family portal', intro: 'Your children\'s record: growth charts, allergies, vaccines, visits, the doctor\'s notes and milestones. Pick a child at the top, then use the tabs.', qa: [
@@ -81,6 +85,7 @@
       ['Where do product costs come from?', 'cost costing margin recipe bom food cost', 'From the recipe linked to each Shopify product (ingredients and kitchen time in Recipes · BOM). Products without a recipe cost use the default food cost % set in Settings.'],
       ['How is VAT calculated?', 'vat tax 11 collected paid net', 'From each order total at the VAT rate in Settings (11% by default, prices include VAT). Type the VAT paid on purchases per month; the page shows the net VAT.'],
       ['How do I make a tax invoice?', 'invoice tax invoice issue print company', 'Invoices tab → <b>New tax invoice</b>, pick the order, check the bill-to details and issue. Numbers are sequential and never reused; a mistake is voided, not deleted.'],
+      ['How does a customer pay an invoice by card?', 'pay link card payment montypay paid unpaid whatsapp collect', 'Invoices tab → <b>Pay link</b> on the invoice → copy it or <b>Send on WhatsApp</b>. The customer opens it, sees the invoice and pays by card on MontyPay\'s secure page; the invoice turns <b>paid</b> by itself. Money received another way (cash, Whish, transfer): <b>Paid</b> button.'],
       ['How do customers send their invoice details?', 'invoice request form customer company vat number', 'Share the form link (Invoices tab → Copy the customer form link). Their requests appear in the Invoices tab with an <b>Issue</b> button.'],
       ['How do I get the full report?', 'report pdf print export csv', 'Tap <b>Full report</b> at the top, then Print → Save as PDF. The Full report tab also has CSV downloads.']] },
     'dash-shopify': { title: 'Shopify Store', intro: 'The online store\'s orders, customers and products, synced from Shopify every 30 minutes. Needs the Shopify access code once per browser.', qa: [
@@ -165,7 +170,7 @@
     if (f === 'family.html') return 'family';
     if (f === 'doctor.html') return 'doctor';
     return { 'index.html': 'site-home', '': 'site-home', 'products.html': 'site-menu', 'why-us.html': 'site-why',
-      'how-it-works.html': 'site-how', 'contact.html': 'site-contact', 'project-report.html': 'site-report' }[f] || 'site-home';
+      'how-it-works.html': 'site-how', 'contact.html': 'site-contact', 'project-report.html': 'site-report', 'pay.html': 'site-pay' }[f] || 'site-home';
   }
   /* Staff questions about the live operation: answered by js/ask-ops.js (window.ttOpsAsk) */
   var OPS_QA = [

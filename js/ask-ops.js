@@ -11,7 +11,7 @@
      a product ("Heartbeet")           → open orders containing it + its recipe
      an ingredient ("carrots")         → stock and lots, opens Inventory
      "doctors" / "doctors to approve"   → the Family portal's doctor directory (Doctors page)
-     "ltv", "cac", "margin", "vat", "invoice"  → figures from the Analytics page
+     "ltv", "cac", "margin", "vat", "invoice", "unpaid", "pay link"  → figures from the Analytics page
      "shopify" / "online orders" / "#1042" → the online store (Shopify Store page): orders today,
                                          to fulfil, customers, out-of-stock products, one order
    Uses the dashboard's own data and respects module permissions.
@@ -234,7 +234,8 @@
     return '<div><b>Sales (' + esc(s.period === 'all' ? 'all synced orders' : s.period === 'month' ? 'this month' : s.period === 'lastmonth' ? 'last month' : 'last ' + s.period + ' days') + ')</b>: ' + m(s.P.gross) + ' incl. VAT · ' + s.P.orders + ' orders · gross margin ' + s.P.gm + '% · VAT collected ' + m(s.P.vat) + '</div>' +
       '<div><b>LTV</b>: first-year value ' + m(s.L.yrRev) + ' (' + m(s.L.yrGp) + ' gross profit) · lifetime so far ' + m(s.L.avgRev) + ' · ' + s.L.repeat + '% reorder</div>' +
       '<div><b>CAC</b>: ' + (s.cac != null ? m(s.cac) + ' · LTV : CAC ' + (s.L.yrGp / s.cac).toFixed(1) + ' : 1' : 'no marketing spend entered yet') + '</div>' +
-      (s.requests ? '<div>' + s.requests + ' invoice request' + (s.requests > 1 ? 's' : '') + ' waiting.</div>' : '') + aPage('analytics', 'Open Analytics');
+      (s.requests ? '<div>' + s.requests + ' invoice request' + (s.requests > 1 ? 's' : '') + ' waiting.</div>' : '') +
+      (s.unpaid ? '<div><b>Unpaid invoices</b>: ' + s.unpaid + ' · ' + m(s.unpaidTotal) + ' to collect (Invoices tab → <b>Pay link</b> sends a card payment link).</div>' : '') + aPage('analytics', 'Open Analytics');
   }
 
   /* ── router ── */
@@ -256,7 +257,7 @@
 
     if (has(q, ['shopify', 'online', 'website', 'web order', 'web shop', 'e-shop', 'eshop']) || /#\s?\d{4,6}\b/.test(q)) return shopify(q);
     if (has(q, ['doctor', 'pediatric', 'paediatric', 'médecin', 'medecin'])) return doctors(q);
-    if (has(q, ['ltv', 'cac', 'lifetime', 'acquisition', 'margin', 'profit', 'vat', 'tva', 'invoice', 'facture', 'analytics', 'p&l', 'revenue', 'sales report'])) return analytics(q);
+    if (has(q, ['ltv', 'cac', 'lifetime', 'acquisition', 'margin', 'profit', 'vat', 'tva', 'invoice', 'facture', 'unpaid', 'pay link', 'montypay', 'analytics', 'p&l', 'revenue', 'sales report'])) return analytics(q);
     if (has(q, ['cahier', 'specification', 'spec ', 'protocol'])) {
       if (!allowed('cahier')) return noAccess('cahier des charges');
       nav('cahier'); return 'Opening the <b>Cahier des charges</b> — current version in French and English, with every previous version.';
