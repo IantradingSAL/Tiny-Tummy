@@ -90,6 +90,12 @@ particular order, customer or invoice) are not.
   page and statement; paid orders are settled, pending ones are still to
   collect; a tax invoice with a TT number can be issued from an order
   (04/12/2026, #34).
+- **Customer number**: each customer has a permanent number (CU-000001…),
+  shown in Customers, on statements and printed invoices, and searchable
+  (04/12/2026, #35).
+- **Professional documents**: invoices, credit notes, proformas and
+  statements carry the logo in one branded layout, with an Amount due box
+  and a payment stamp (04/12/2026, #35).
 - **Buy online on the website**: the menu shows the store's live products
   with prices and a *Buy online* button to the Shopify checkout; WhatsApp
   stays available (01/12/2026, #17).
@@ -840,6 +846,22 @@ itself. Tabs:
   one by one: the month close books store sales in the journal. *Tax
   invoice* on an order opens a TT-numbered tax invoice filled from the
   order; once issued, the order shows only as that invoice.
+- **Customer number**: every customer gets a number the first time they
+  appear (order, invoice or payment), oldest first: CU-000001,
+  CU-000002… It is kept on the server, never changes and is never reused.
+  It shows as the first column of the Customers list (searchable), on the
+  customer page, the printed statement and the bill-to of printed
+  invoices; Ask me opens a customer from their number. Prefix, pattern and
+  digits are set in Settings → Document numbering (row *Customer*, never
+  restarts).
+- **Document layout**: invoices, credit notes, proformas and statements
+  share one layout, on screen and printed (A4, Save as PDF): a navy band
+  with the Tiny Tummy logo and the document title, the company details,
+  number, dates, order, reference and customer number, a status stamp
+  (Paid, Part paid, Unpaid, Cancelled, Void), the bill-to block next to an
+  Amount due box, a lines table with aligned columns, the totals with VAT
+  per rate, and a footer with the company line. A proforma says it is not
+  a tax invoice.
 - **Customers**: one line per customer (grouped by name, orders included) with
   invoiced, credit notes, received, unused credits, overdue, receivables
   and last activity (filters: has a balance, overdue, unused credit, no
@@ -928,6 +950,8 @@ itself. Tabs:
 - Finance → Customers: list of customers with receivables, overdue and unused credits; customer page with transactions, customer payments with the unused amount and *Apply* to open invoices, statement of account with running balance for any period, printed or emailed; NSSF shares as a % of salary (with a salary ceiling) or a flat amount, and a per-person amount in Payroll; Ask me opens a customer's statement (04/12/2026, #33).
 - Invoices paid by card: Pay link per tax invoice (permanent link, copy or WhatsApp), public pay page pay.html, payment through MontyPay's hosted Checkout with signed notifications that mark the invoice paid, status check as a safety net, refunds and voids followed; payment status, Payment filter and Unpaid tile in Analytics → Invoices; Paid / Not paid for money received another way; card-payment settings; Ask me answers "unpaid" (04/12/2026, #33).
 - Online-store orders count as invoices in Finance (Invoices, Customers, statement of account, receivables), paid or still to collect from the store's payment status; Tax invoice from an order; the order picker reads the stored order fields (04/12/2026, #34).
+- Customer numbers CU-000001… (new table tt_fin_customers, given once, oldest first, never reused), shown in Customers, the customer page, statements and printed invoices; Customer row in Document numbering; Ask me opens a customer by number (04/12/2026, #35).
+- Invoices, credit notes, proformas and statements in one branded layout with the logo (header band, details, status stamp, Amount due box, aligned lines table, totals, footer), on screen and printed; the credit-note note explains the accounts in plain words (04/12/2026, #35).
 
 - Online store connected: Shopify orders, customers and products synced every 30 minutes into the new page Sales → Shopify Store, with List views (search, filters, sortable columns, totals, CSV, saved views), tiles and Sync now (01/12/2026, #16).
 - New permission *Shopify store* (manager by default) and staff access code; Shopify key kept on the server, expiring and renewed automatically, calls allowed only from the server's network (01/12/2026, #16).

@@ -18,7 +18,7 @@ export const DEFAULTS: Record<string, any> = {
   payments: { card_enabled: false, digest: 'md5', whish_note: '' },
   fiscal: { start_month: 1, start_day: 1, lock_before: '' },
   numbering: Object.fromEntries([['invoice', 'TT', 5], ['credit_note', 'CN', 5], ['proforma', 'PF', 4], ['receipt', 'RC', 5], ['journal', 'JV', 5]]
-    .map(([k, p, n]) => [k, { prefix: p, pattern: '{PREFIX}-{FY}-{SEQ}', pad: n, reset: 'fiscal' }])),
+    .map(([k, p, n]) => [k, { prefix: p, pattern: '{PREFIX}-{FY}-{SEQ}', pad: n, reset: 'fiscal' }]).concat([['customer', { prefix: 'CU', pattern: '{PREFIX}-{SEQ}', pad: 6, reset: 'never' }]])),
   rules: { block_zero: true, due_days: 15, proforma_valid_days: 15, allow_void: false },
   methods: [['cash', 'Cash', '5300'], ['bank transfer', 'Bank transfer', '5120'], ['whish', 'Whish', '5140'], ['omt', 'OMT', '5140'], ['card (pos)', 'Card machine', '5121'],
     ['card (montypay)', 'Card — MontyPay link', '5122'], ['cheque', 'Cheque', '5110'], ['other', 'Other', '5120']].map(([code, label, account]) => ({ code, label, account, fee_pct: 0, enabled: true })),
@@ -62,7 +62,7 @@ async function nextNumber(sb: Sb, S: any, doc: string, date: string) {
     if (error) throw error;
     const number = formatNumber(cfg, fy, Number(n));
     // a number set by hand to an old value (or an earlier pattern) may already exist: skip it, never reuse
-    const tbl = doc === 'receipt' ? 'tt_fin_receipts' : doc === 'journal' ? 'tt_fin_journal' : 'tt_fin_invoices';
+    const tbl = doc === 'receipt' ? 'tt_fin_receipts' : doc === 'journal' ? 'tt_fin_journal' : doc === 'customer' ? 'tt_fin_customers' : 'tt_fin_invoices';
     const { count } = await sb.from(tbl).select('id', { count: 'exact', head: true }).eq('number', number);
     if (!count) return { number, fy: fy.label };
   }
@@ -429,7 +429,7 @@ async function sendEmails(sb: Sb, S: any, b: any) {
 /* ── State and actions ── */
 export async function booksState(sb: Sb) {
   const S = await loadSettings(sb);
-  const [docs, recs, accs, jr, jl, pay, em, cnt, rq] = await Promise.all([
+  const [docs, recs, accs, jr, jl, pay, em, cnt, rq, cu] = await Promise.all([
     sb.from('tt_fin_invoices').select('*').order('id', { ascending: false }).limit(5000),
     sb.from('tt_fin_receipts').select('*').order('id', { ascending: false }).limit(5000),
     sb.from('tt_fin_accounts').select('*').order('code'),
@@ -439,6 +439,7 @@ export async function booksState(sb: Sb) {
     sb.from('tt_fin_emails').select('id, created_at, template, invoice_id, party, to_email, subject, status, error, sent_by').order('id', { ascending: false }).limit(2000),
     sb.from('tt_fin_counters').select('*'),
     sb.from('tt_fin_invoice_requests').select('*').order('id', { ascending: false }).limit(1000),
+    sb.from('tt_fin_customers').select('key, number, name, created_at').order('id').limit(20000),
   ]);
   const fy = fyOf(today(), S);
   const next: Record<string, string> = {};
@@ -447,7 +448,7 @@ export async function booksState(sb: Sb) {
     next[doc] = formatNumber(S.numbering[doc], fy, (c ? Number(c.value) : 0) + 1);
   }
   return { ok: true, ready: !accs.error, settings: S, templates: TEMPLATES, fy, next, docs: docs.data || [], receipts: recs.data || [], accounts: accs.data || [],
-    journal: jr.data || [], lines: jl.data || [], payroll: pay.data || [], emails: em.data || [], requests: rq.data || [],
+    journal: jr.data || [], lines: jl.data || [], payroll: pay.data || [], emails: em.data || [], requests: rq.data || [], customers: cu.data || [],
     email_ready: !!(Deno.env.get('BREVO_API_KEY') || '').trim() && !!S.email.sender_email };
 }
 
@@ -505,6 +506,19 @@ export async function booksAction(sb: Sb, action: string, b: any): Promise<any |
       const { error } = await sb.from('tt_fin_accounts').upsert({ code, name: str(b.name, 80), type, active: b.active !== false, system: ex?.system || false });
       if (error) throw error;
       return { ok: true };
+    }
+    case 'customer_numbers': {
+      // number every customer of the list that has none yet (oldest first, as the page sends them); numbers never change
+      const items = (Array.isArray(b.customers) ? b.customers : []).slice(0, 5000).map((c: any) => ({ name: str(c && c.name, 160) })).filter((c: any) => c.name);
+      const cfg = S.numbering.customer, fy = fyOf(today(), S);
+      const pattern = String(cfg.pattern || '{PREFIX}-{SEQ}').replace(/\{FY\}/g, fy.label).replace(/\{YYYY\}/g, String(fy.startYear)).replace(/\{YY\}/g, String(fy.startYear % 100).padStart(2, '0'));
+      let added = 0;
+      if (items.length) {
+        const { data, error } = await sb.rpc('tt_fin_customer_numbers', { items, prefix: cfg.prefix || '', pattern: pattern.indexOf('{SEQ}') < 0 ? pattern + '{SEQ}' : pattern, pad: Math.min(9, Math.max(1, Number(cfg.pad) || 6)), seq: seqName('customer', cfg, fy) });
+        if (error) throw error; added = Number(data) || 0;
+      }
+      const { data: all } = await sb.from('tt_fin_customers').select('key, number, name, created_at').order('id').limit(20000);
+      return { ok: true, added, customers: all || [] };
     }
     case 'set_next': {
       const doc = str(b.doc, 20), cfg = S.numbering[doc], n = Math.floor(num(b.next));

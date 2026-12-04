@@ -72,7 +72,7 @@
       F.loading = false;
       if (r[0].status === 401 || r[1].status === 401) { lsSet(K_CODE, ''); F.err = 'That access code is not valid.'; }
       else if (!r[0].ok) F.err = r[0].error || 'Could not load the books.';
-      else { F.b = r[0]; F.st = r[1].ok ? r[1] : null; F.sh = r[2].ok ? r[2] : { orders: [], customers: [], products: [] }; }
+      else { F.b = r[0]; F.st = r[1].ok ? r[1] : null; F.sh = r[2].ok ? r[2] : { orders: [], customers: [], products: [] }; custNumbers(); }
       rerender();
     }, function () { F.loading = false; F.err = 'No connection to the server.'; rerender(); });
   }
@@ -482,7 +482,7 @@
       '<div class="fin-f"><div class="fin-r2"><label class="an-cb" style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="radio" name="fcn" checked onchange="finCnMode(true)"> Full credit — cancels the invoice (' + m$(left) + ')</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="radio" name="fcn" onchange="finCnMode(false)"> Partial credit — some lines or an amount</label></div></div>' +
       '<div id="fcn-part" style="display:none">' + editor({ mode: 'credit', lines: (d.lines || []).map(function (l) { return { desc: l.desc, qty: l.qty, unit: l.unit, vat: l.vat == null ? d.vat_rate : l.vat }; }), limit: left }) + '</div>' +
       '<div class="fin-f" id="fcn-full"><label>Reason <small>(printed on the credit note)</small><input id="fb-reason2" placeholder="e.g. order cancelled, invoice issued by mistake"></label></div>' +
-      note('The credit note gets its own number, reverses the sale and the VAT in the journal (Dr 7010 / Dr 4427 / Cr 4110) and reduces what the customer owes. ' + (n(d.amount_paid) ? 'The customer has paid ' + m$(d.amount_paid) + ': record a refund in Payments if you give the money back.' : '')) +
+      note('The credit note gets its own number, takes the sale back out of your sales (account 7010), takes the VAT back out of the VAT you owe the state (4427), and lowers what this customer owes you (4110). ' + (n(d.amount_paid) ? 'The customer has paid ' + m$(d.amount_paid) + ': record a refund in Payments if you give the money back.' : '')) +
       '<p style="display:flex;gap:8px;justify-content:flex-end"><button class="btn o" onclick="finClose()">Cancel</button><button class="btn p" id="fin-issue" onclick="finCreditGo(' + id + ',this)">' + ic('check') + ' Issue credit note</button></p>');
     F.cnFull = true;
   };
@@ -509,21 +509,62 @@
       (mails.length ? '<h3>Emails</h3>' + table([{ l: 'Date' }, { l: 'Template' }, { l: 'To' }, { l: 'Status' }], mails.map(function (e) { return [d10(e.created_at), esc(e.template), esc(e.to_email), e.status === 'sent' ? chip('Sent', 'ok') : chip(e.status, 'bad')]; })) : '') +
       '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px;align-items:center"><div class="fin-acts" style="font-size:1rem">' + (F.allActs ? F.allActs(d).replace(/event\.stopPropagation\(\);/g, 'finClose();') : '') + '</div><button class="btn p" onclick="finClose()">Close</button></div>', true);
   };
-  function docHtml(i, inDlg) {
-    var c = S().company || {}, bt = i.bill_to || {}, cur = function (v) { return n(v).toFixed(2); };
-    var title = i.doc_type === 'credit_note' ? 'CREDIT NOTE' : i.doc_type === 'proforma' ? 'PROFORMA INVOICE' : i.src === 'order' ? 'INVOICE · ONLINE ORDER' : 'TAX INVOICE', rel = i.related_id ? docById(i.related_id) : null;
-    var vl = (i.vat_lines && i.vat_lines.length ? i.vat_lines : [{ rate: i.vat_rate, net: i.subtotal, vat: i.vat }]);
-    return '<div class="inv"' + (inDlg ? ' style="border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px"' : '') + '><div class="inv-h" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div class="inv-logo" style="font-size:22px;font-weight:800;color:#90b94e">' + esc(c.legal_name || 'Tiny Tummy') + '</div><div>' + esc(c.address || '') + '</div><div>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</div>' + (c.vat_no ? '<div>VAT / MOF no. ' + esc(c.vat_no) + '</div>' : '') + '</div>' +
-      '<div class="inv-t" style="text-align:right"><h1 style="margin:0;font-size:20px">' + title + '</h1><div><b>' + esc(i.number) + '</b></div><div>Date: ' + esc(d10(i.issued_at)) + '</div>' + (i.due_date ? '<div>' + (i.doc_type === 'proforma' ? 'Valid until' : 'Due') + ': ' + esc(i.due_date) + '</div>' : '') + (i.order_name ? '<div>Order ' + esc(i.order_name) + '</div>' : '') + (rel ? '<div>' + (i.doc_type === 'credit_note' ? 'For invoice ' : 'Ref. ') + esc(rel.number) + '</div>' : '') + (i.status === 'void' ? '<div style="color:#b23a48;font-weight:800">VOID</div>' : i.status === 'cancelled' ? '<div style="color:#b23a48;font-weight:800">CANCELLED BY CREDIT NOTE</div>' : '') + '</div></div>' +
-      '<div class="inv-b" style="margin:16px 0;padding:10px 12px;background:#f8f4ea;border-radius:8px"><div class="muted">Bill to</div><b>' + esc(bt.name || '') + '</b>' + (bt.vat_no ? '<div>VAT / MOF no. ' + esc(bt.vat_no) + '</div>' : '') + '<div>' + esc(bt.address || '') + '</div><div>' + esc([bt.phone, bt.email].filter(Boolean).join(' · ')) + '</div></div>' +
-      (i.reason ? '<p><b>Reason:</b> ' + esc(i.reason) + '</p>' : '') +
-      '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">VAT</th><th class="n">Amount</th></tr></thead><tbody>' +
-      (i.lines || []).map(function (l) { return '<tr><td>' + esc(l.desc) + '</td><td class="n">' + l.qty + '</td><td class="n">' + cur(l.unit) + '</td><td class="n">' + (l.vat == null ? i.vat_rate : l.vat) + '%</td><td class="n">' + cur(l.amount) + '</td></tr>'; }).join('') + '</tbody></table>' +
-      '<table class="inv-tot" style="width:320px;margin-left:auto"><tr><td>Subtotal before VAT</td><td class="n">' + cur(i.subtotal) + '</td></tr>' + vl.map(function (v) { return '<tr><td>VAT ' + n(v.rate) + '%' + (vl.length > 1 ? ' on ' + cur(v.net) : '') + '</td><td class="n">' + cur(v.vat) + '</td></tr>'; }).join('') +
-      '<tr class="g"><td><b>Total (' + esc(i.currency || 'USD') + ')</b></td><td class="n"><b>' + cur(i.total) + '</b></td></tr>' + (i.doc_type === 'invoice' && n(i.amount_paid) ? '<tr><td>Paid</td><td class="n">' + cur(i.amount_paid) + '</td></tr>' : '') + (n(i.credited) ? '<tr><td>Credited</td><td class="n">' + cur(i.credited) + '</td></tr>' : '') + (i.doc_type === 'invoice' && i.status === 'issued' ? '<tr><td><b>Balance due</b></td><td class="n"><b>' + cur(bal(i)) + '</b></td></tr>' : '') + '</table>' +
-      '<p class="inv-f" style="margin-top:24px;color:#64808e">' + esc(c.footer || '') + '</p></div>';
+  // Printed / shown documents: one professional layout (navy band with the logo, details, lines, totals, footer). Inline styles only,
+  // so it looks the same in the dashboard dialog, the print window and a saved PDF.
+  var LOGO = (function () { try { return new URL('images/tt-logo.png', location.href).href; } catch (e) { return 'images/tt-logo.png'; } })();
+  // inline it once loaded, so the print window and saved PDFs never depend on fetching the file
+  try { fetch(LOGO).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (!b) return; var fr = new FileReader(); fr.onload = function () { LOGO = fr.result; }; fr.readAsDataURL(b); }).catch(function () {}); } catch (e) {}
+  var NV = '#17455e', BR = '#123c56', GR = '#90b94e', LN = '#e3e8eb', SF = '#64808e';
+  function brandHead(title, sub) {
+    var c = S().company || {};
+    return '<div style="background:' + BR + ';color:#fff;border-radius:10px 10px 0 0;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;-webkit-print-color-adjust:exact;print-color-adjust:exact">' +
+      '<div><img src="' + esc(LOGO) + '" alt="' + esc(c.legal_name || 'Tiny Tummy') + '" style="height:60px;display:block"></div>' +
+      '<div style="text-align:right"><div style="font-size:22px;font-weight:800;letter-spacing:.12em">' + title + '</div>' + (sub ? '<div style="font-size:13px;color:#cfe0e8;margin-top:2px">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:4px;background:' + GR + ';-webkit-print-color-adjust:exact;print-color-adjust:exact"></div>';
   }
-  var DOC_CSS = 'body{font-family:Helvetica,Arial,sans-serif;color:#17455e;margin:32px;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid #e7e1d2;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#64808e}.n{text-align:right;font-variant-numeric:tabular-nums}.muted{color:#64808e}.inv-tot .g td{border-top:2px solid #17455e;font-size:15px}@media print{body{margin:14mm}.np{display:none}}';
+  function coBlock() {
+    var c = S().company || {};
+    return '<div style="font-size:12px;line-height:1.55;color:' + SF + '"><div style="font-weight:700;color:' + NV + ';font-size:13px">' + esc(c.legal_name || 'Tiny Tummy') + '</div>' + (c.address ? '<div>' + esc(c.address) + '</div>' : '') +
+      ([c.phone, c.email].filter(Boolean).length ? '<div>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</div>' : '') + (c.vat_no ? '<div>VAT / MOF no. ' + esc(c.vat_no) + '</div>' : '') + '</div>';
+  }
+  function lbl(t) { return '<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:' + SF + ';margin-bottom:4px">' + t + '</div>'; }
+  function metaTbl(rows) { return '<table style="border-collapse:collapse;font-size:12.5px;margin-left:auto">' + rows.filter(function (r) { return r && r[1]; }).map(function (r) { return '<tr><td style="padding:2px 12px 2px 0;color:' + SF + ';border:0;text-align:right">' + r[0] + '</td><td style="padding:2px 0;font-weight:700;border:0;text-align:right;white-space:nowrap">' + r[1] + '</td></tr>'; }).join('') + '</table>'; }
+  function docFoot(extra) {
+    var c = S().company || {};
+    return '<div style="margin-top:26px;padding-top:12px;border-top:1px solid ' + LN + ';text-align:center;font-size:11.5px;color:' + SF + ';line-height:1.6">' + (extra || '') + (c.footer ? '<div style="color:' + NV + ';font-weight:600">' + esc(c.footer) + '</div>' : '') +
+      '<div>' + esc([c.legal_name || 'Tiny Tummy', c.address, c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div>';
+  }
+  function sheet(inner, inDlg) {
+    return '<div class="inv" style="font-family:Helvetica,Arial,sans-serif;color:' + NV + ';background:#fff;font-size:13px;' + (inDlg ? 'border:1px solid ' + LN + ';border-radius:12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(23,69,94,.08)' : 'max-width:800px;margin:0 auto') + '">' + inner + '</div>';
+  }
+  function docHtml(i, inDlg) {
+    var bt = i.bill_to || {}, cur = function (v) { return n(v).toFixed(2); }, ccy = esc(i.currency || 'USD');
+    var title = i.doc_type === 'credit_note' ? 'CREDIT NOTE' : i.doc_type === 'proforma' ? 'PROFORMA' : 'TAX INVOICE', rel = i.related_id ? docById(i.related_id) : null;
+    var vl = (i.vat_lines && i.vat_lines.length ? i.vat_lines : [{ rate: i.vat_rate, net: i.subtotal, vat: i.vat }]);
+    var isInv = i.doc_type === 'invoice', due = isInv && i.status === 'issued' ? bal(i) : 0;
+    var stamp = i.status === 'void' ? ['VOID', '#b23a48'] : i.status === 'cancelled' ? ['CANCELLED', '#b23a48'] : !isInv ? null : i.pay_status === 'paid' || (i.status === 'issued' && due <= 0.005) ? ['PAID', '#2e8770'] : n(i.amount_paid) > 0 ? ['PART PAID', '#b7791f'] : ['UNPAID', '#b7791f'];
+    var th = function (t, al, w) { return '<th style="background:' + BR + ';color:#fff;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:9px 10px;text-align:' + al + ';border:0;' + (w ? 'width:' + w + ';' : '') + '-webkit-print-color-adjust:exact;print-color-adjust:exact">' + t + '</th>'; };
+    var td = function (t, al, k) { return '<td style="padding:9px 10px;text-align:' + al + ';border:0;border-bottom:1px solid ' + LN + ';' + (k % 2 ? 'background:#f7f9fa;' : '') + (al === 'right' ? 'font-variant-numeric:tabular-nums;white-space:nowrap;' : '') + '-webkit-print-color-adjust:exact;print-color-adjust:exact">' + t + '</td>'; };
+    var tr = function (l, v, strong) { return '<tr><td style="padding:6px 10px;border:0;' + (strong ? 'font-weight:700;' : 'color:' + SF + ';') + '">' + l + '</td><td style="padding:6px 10px;border:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;' + (strong ? 'font-weight:700;' : '') + '">' + v + '</td></tr>'; };
+    var meta = metaTbl([[i.doc_type === 'credit_note' ? 'Credit note no.' : i.doc_type === 'proforma' ? 'Proforma no.' : 'Invoice no.', esc(i.number)], ['Date', esc(d10(i.issued_at))], [i.doc_type === 'proforma' ? 'Valid until' : 'Due date', esc(i.due_date || '')],
+      ['Order', esc(i.order_name || '')], [i.doc_type === 'credit_note' ? 'For invoice' : 'Reference', rel ? esc(rel.number) : ''], ['Customer no.', i.doc_type !== 'proforma' ? esc(custNo(bt.name)) : '']]);
+    return sheet(brandHead(title, esc(i.number) + (i.src === 'order' ? ' · Online order' : '')) +
+      '<div style="padding:20px 22px 22px">' +
+      '<div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-start">' + coBlock() + '<div>' + meta + (stamp ? '<div style="text-align:right;margin-top:8px"><span style="display:inline-block;border:2px solid ' + stamp[1] + ';color:' + stamp[1] + ';font-weight:800;font-size:11px;letter-spacing:.12em;padding:3px 10px;border-radius:4px">' + stamp[0] + '</span></div>' : '') + '</div></div>' +
+      '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:18px 0">' +
+        '<div style="flex:1 1 260px;background:#f6f8f9;border-left:3px solid ' + GR + ';border-radius:6px;padding:11px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact">' + lbl('Bill to') + '<div style="font-weight:700;font-size:14px">' + esc(bt.name || '') + '</div>' + (bt.vat_no ? '<div style="font-size:12px">VAT / MOF no. ' + esc(bt.vat_no) + '</div>' : '') + (bt.address ? '<div style="font-size:12px;color:' + SF + '">' + esc(bt.address) + '</div>' : '') + ([bt.phone, bt.email].filter(Boolean).length ? '<div style="font-size:12px;color:' + SF + '">' + esc([bt.phone, bt.email].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' +
+        (isInv && i.status === 'issued' ? '<div style="flex:0 1 220px;background:' + (due > 0.005 ? BR : '#2e8770') + ';color:#fff;border-radius:6px;padding:11px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cfe0e8;margin-bottom:4px">' + (due > 0.005 ? 'Amount due' : 'Paid in full') + '</div><div style="font-size:24px;font-weight:800;font-variant-numeric:tabular-nums">' + ccy + ' ' + cur(due > 0.005 ? due : i.total) + '</div>' + (due > 0.005 && i.due_date ? '<div style="font-size:12px;color:#cfe0e8">by ' + esc(i.due_date) + '</div>' : '') + '</div>' : '') +
+      '</div>' +
+      (i.reason ? '<p style="margin:0 0 14px;font-size:12.5px"><b>Reason:</b> ' + esc(i.reason) + '</p>' : '') +
+      '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>' + th('#', 'center', '34px') + th('Description', 'left') + th('Qty', 'right', '56px') + th('Unit price', 'right', '92px') + th('VAT', 'right', '58px') + th('Amount', 'right', '100px') + '</tr></thead><tbody>' +
+      (i.lines || []).map(function (l, k) { return '<tr>' + td(String(k + 1), 'center', k) + td('<span style="font-weight:600">' + esc(l.desc) + '</span>', 'left', k) + td(String(l.qty), 'right', k) + td(cur(l.unit), 'right', k) + td((l.vat == null ? i.vat_rate : l.vat) + '%', 'right', k) + td(cur(l.amount), 'right', k) + '</tr>'; }).join('') + '</tbody></table>' +
+      '<div style="display:flex;justify-content:flex-end;margin-top:12px"><table style="width:300px;border-collapse:collapse;font-size:13px">' + tr('Subtotal before VAT', cur(i.subtotal)) + vl.map(function (v) { return tr('VAT ' + n(v.rate) + '%' + (vl.length > 1 ? ' on ' + cur(v.net) : ''), cur(v.vat)); }).join('') +
+        '<tr><td style="padding:9px 10px;border:0;border-top:2px solid ' + NV + ';font-weight:800;font-size:15px">Total ' + ccy + '</td><td style="padding:9px 10px;border:0;border-top:2px solid ' + NV + ';text-align:right;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums">' + cur(i.total) + '</td></tr>' +
+        (isInv && n(i.amount_paid) ? tr('Paid', '− ' + cur(i.amount_paid)) : '') + (n(i.credited) ? tr('Credited', '− ' + cur(i.credited)) : '') +
+        (isInv && i.status === 'issued' && (n(i.amount_paid) || n(i.credited)) ? tr('Balance due', ccy + ' ' + cur(due), true) : '') + '</table></div>' +
+      docFoot(i.doc_type === 'proforma' ? '<div>This proforma is not a tax invoice.</div>' : '') + '</div>', inDlg);
+  }
+  var DOC_CSS = 'body{font-family:Helvetica,Arial,sans-serif;color:#17455e;margin:24px;font-size:13px;background:#eef2f4}.inv{box-shadow:0 2px 14px rgba(23,69,94,.12)}@page{size:A4;margin:12mm}@media print{body{background:#fff}.inv{box-shadow:none!important}}.np{text-align:center}.np button{background:#17455e;color:#fff;border:0;border-radius:20px;padding:9px 20px;font-weight:700;cursor:pointer}th,td{padding:6px 8px;border-bottom:1px solid #e7e1d2;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#64808e}.n{text-align:right;font-variant-numeric:tabular-nums}.muted{color:#64808e}.inv-tot .g td{border-top:2px solid #17455e;font-size:15px}@media print{body{margin:14mm}.np{display:none}}';
   function openDoc(title, inner) {
     var w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print'); return; }
     w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + DOC_CSS + '</style></head><body><p class="np"><button onclick="print()">Print / Save as PDF</button></p>' + inner + '</body></html>'); w.document.close();
@@ -691,7 +732,7 @@
   window.finPrintStatement = function (who) {
     var mine = openInv().filter(function (d) { return party(d) === who; }), c = S().company || {};
     log('statement printed', who, 'click');
-    openDoc('Statement ' + who, '<h1>' + esc(c.legal_name || 'Tiny Tummy') + ' — Statement of account</h1><p>' + esc(who) + ' · ' + todayS() + '</p><table style="width:100%;border-collapse:collapse"><tr><th>Invoice</th><th>Date</th><th>Due</th><th class="n">Total</th><th class="n">Balance</th></tr>' + mine.map(function (d) { return '<tr><td>' + esc(d.number) + '</td><td>' + d10(d.issued_at) + '</td><td>' + esc(dueOf(d)) + '</td><td class="n">' + n(d.total).toFixed(2) + '</td><td class="n">' + bal(d).toFixed(2) + '</td></tr>'; }).join('') + '<tr><td colspan="4"><b>Total open</b></td><td class="n"><b>' + mine.reduce(function (s, d) { return s + bal(d); }, 0).toFixed(2) + '</b></td></tr></table>');
+    openDoc('Statement ' + who, sheet(brandHead('STATEMENT', esc(who)) + '<div style="padding:20px 22px 22px"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">' + coBlock() + metaTbl([['Customer', esc(who)], ['Customer no.', esc(custNo(who))], ['Printed', todayS()]]) + '</div><table style="width:100%;border-collapse:collapse"><tr><th>Invoice</th><th>Date</th><th>Due</th><th class="n">Total</th><th class="n">Balance</th></tr>' + mine.map(function (d) { return '<tr><td>' + esc(d.number) + '</td><td>' + d10(d.issued_at) + '</td><td>' + esc(dueOf(d)) + '</td><td class="n">' + n(d.total).toFixed(2) + '</td><td class="n">' + bal(d).toFixed(2) + '</td></tr>'; }).join('') + '<tr class="inv-tot g"><td colspan="4"><b>Total open</b></td><td class="n"><b>' + mine.reduce(function (s, d) { return s + bal(d); }, 0).toFixed(2) + '</b></td></tr></table>' + docFoot() + '</div>'));
   };
   window.finStatementGo = function (who, btn) { var to = val('fs-to').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { alertErr('Enter a valid email address.'); return; } busy(btn, true); sendItems([{ template: 'statement', party: who, to: to }], 'statement').then(function (r) { busy(btn, false); if (r && r.ok) closeDlg(); }); };
   function templatesView() {
@@ -958,7 +999,7 @@
   function settingsTab() {
     var s = S(), c = s.company || {}, fs = s.fiscal || {}, R = s.rules || {}, T = s.tax || {}, E = s.email || {}, P = s.payroll || {}, Pay = s.payments || {}, NB = s.numbering || {}, nx = (F.b && F.b.next) || {};
     var fy = fyRange(), ready = F.st && F.st.montypay && F.st.montypay.ready;
-    var num = Object.keys(NB).map(function (k) { var x = NB[k]; return '<tr><td><b>' + esc({ invoice: 'Invoice', credit_note: 'Credit note', proforma: 'Proforma', receipt: 'Receipt', journal: 'Journal entry' }[k] || k) + '</b></td><td><input class="fin-in" style="width:80px" id="nb-p-' + k + '" value="' + esc(x.prefix) + '" oninput="finNumPv(\'' + k + '\')"></td><td><input class="fin-in" id="nb-t-' + k + '" value="' + esc(x.pattern) + '" oninput="finNumPv(\'' + k + '\')"></td><td><input class="fin-in q" type="number" min="1" max="9" id="nb-d-' + k + '" value="' + x.pad + '" oninput="finNumPv(\'' + k + '\')"></td><td><select class="fin-in" id="nb-r-' + k + '" onchange="finNumPv(\'' + k + '\')"><option value="fiscal"' + (x.reset === 'fiscal' ? ' selected' : '') + '>Each fiscal year</option><option value="never"' + (x.reset === 'never' ? ' selected' : '') + '>Never</option></select></td><td><b id="nb-pv-' + k + '">' + esc(nx[k] || '') + '</b></td><td><button class="btn o s" onclick="finSetNext(\'' + k + '\')">Set next…</button></td></tr>'; }).join('');
+    var num = Object.keys(NB).map(function (k) { var x = NB[k]; return '<tr><td><b>' + esc({ invoice: 'Invoice', credit_note: 'Credit note', proforma: 'Proforma', receipt: 'Receipt', journal: 'Journal entry', customer: 'Customer' }[k] || k) + '</b></td><td><input class="fin-in" style="width:80px" id="nb-p-' + k + '" value="' + esc(x.prefix) + '" oninput="finNumPv(\'' + k + '\')"></td><td><input class="fin-in" id="nb-t-' + k + '" value="' + esc(x.pattern) + '" oninput="finNumPv(\'' + k + '\')"></td><td><input class="fin-in q" type="number" min="1" max="9" id="nb-d-' + k + '" value="' + x.pad + '" oninput="finNumPv(\'' + k + '\')"></td><td><select class="fin-in" id="nb-r-' + k + '" onchange="finNumPv(\'' + k + '\')"><option value="fiscal"' + (x.reset === 'fiscal' ? ' selected' : '') + '>Each fiscal year</option><option value="never"' + (x.reset === 'never' ? ' selected' : '') + '>Never</option></select></td><td><b id="nb-pv-' + k + '">' + esc(nx[k] || '') + '</b></td><td><button class="btn o s" onclick="finSetNext(\'' + k + '\')">Set next…</button></td></tr>'; }).join('');
     var meth = (s.methods || []).map(function (m, i) { return '<tr><td><code>' + esc(m.code) + '</code></td><td><input class="fin-in" id="me-l-' + i + '" value="' + esc(m.label) + '"></td><td><select class="fin-in" id="me-a-' + i + '">' + accOpts(m.account, function (a) { return /^5/.test(a.code); }) + '</select></td><td><input class="fin-in q" type="number" step="0.01" id="me-f-' + i + '" value="' + n(m.fee_pct) + '"></td><td><input type="checkbox" id="me-e-' + i + '"' + (m.enabled !== false ? ' checked' : '') + '></td></tr>'; }).join('');
     var rates = (T.rates || []).map(function (r, i) { return '<tr><td><input class="fin-in q" id="vr-c-' + i + '" value="' + esc(r.code) + '"></td><td><input class="fin-in" id="vr-l-' + i + '" value="' + esc(r.label) + '"></td><td><input class="fin-in q" type="number" step="0.01" id="vr-r-' + i + '" value="' + n(r.rate) + '"></td></tr>'; }).join('') + '<tr><td><input class="fin-in q" id="vr-c-new" placeholder="code"></td><td><input class="fin-in" id="vr-l-new" placeholder="New rate label"></td><td><input class="fin-in q" type="number" step="0.01" id="vr-r-new"></td></tr>';
     var MS = MN.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (n(fs.start_month || 1) === i + 1 ? ' selected' : '') + '>' + m + '</option>'; }).join('');
@@ -1021,13 +1062,13 @@
   function unusedOf(r) { return r.status === 'posted' && r.kind === 'receipt' ? Math.max(0, r2(n(r.amount) - allocated(r))) : 0; }
   function customers() {
     var m = {};
-    var get = function (name) { var k = ckey(name); if (!k) return null; if (!m[k]) m[k] = { key: k, name: String(name).trim(), email: '', phone: '', vat: '', address: '', docs: [], recs: [], last: '' }; return m[k]; };
+    var get = function (name) { var k = ckey(name); if (!k) return null; if (!m[k]) m[k] = { key: k, name: String(name).trim().replace(/\s+/g, ' '), email: '', phone: '', vat: '', address: '', docs: [], recs: [], last: '', first: '9999' }; return m[k]; };
     allDocs().forEach(function (d) {
       if (d.status === 'void') return; var c = get(party(d)); if (!c) return; var b = d.bill_to || {};
       c.docs.push(d); c.email = c.email || b.email || ''; c.phone = c.phone || b.phone || ''; c.vat = c.vat || b.vat_no || ''; c.address = c.address || b.address || '';
-      if (d10(d.issued_at) > c.last) c.last = d10(d.issued_at);
+      if (d10(d.issued_at) > c.last) c.last = d10(d.issued_at); if (d10(d.issued_at) < c.first) c.first = d10(d.issued_at);
     });
-    ((F.b && F.b.receipts) || []).forEach(function (r) { if (r.status !== 'posted') return; var c = get(r.party); if (!c) return; c.recs.push(r); if (r.date > c.last) c.last = r.date; });
+    ((F.b && F.b.receipts) || []).forEach(function (r) { if (r.status !== 'posted') return; var c = get(r.party); if (!c) return; c.recs.push(r); if (r.date > c.last) c.last = r.date; if (r.date < c.first) c.first = r.date; });
     return Object.keys(m).map(function (k) {
       var c = m[k], inv = c.docs.filter(function (d) { return d.doc_type === 'invoice'; }), open = inv.filter(function (d) { return d.status === 'issued' && bal(d) > 0.004; });
       c.invoiced = r2(inv.reduce(function (s, d) { return s + n(d.total); }, 0));
@@ -1038,9 +1079,20 @@
       c.overdue = r2(open.filter(function (d) { return overdueDays(d) > 0; }).reduce(function (s, d) { return s + bal(d); }, 0));
       var refOnAcct = c.recs.filter(function (r) { return r.kind === 'refund'; }).reduce(function (s, r) { return s + Math.max(0, n(r.amount) - allocated(r)); }, 0);
       c.unused = Math.max(0, r2(c.recs.reduce(function (s, r) { return s + unusedOf(r); }, 0) - refOnAcct));
-      c.openCount = open.length; c.proformas = c.docs.filter(function (d) { return d.doc_type === 'proforma' && d.status === 'open'; }).length;
+      c.no = custNo(c.name); c.openCount = open.length; c.proformas = c.docs.filter(function (d) { return d.doc_type === 'proforma' && d.status === 'open'; }).length;
       return c;
     });
+  }
+  // Customer numbers (CU-000001…): kept on the server, given once, never changed. New customers are numbered oldest first.
+  function custNo(name) { var k = ckey(name), r = ((F.b && F.b.customers) || []).filter(function (x) { return x.key === k; })[0]; return r ? r.number : ''; }
+  function custNumbers() {
+    if (!F.b || F.cnBusy || !F.b.customers) return;
+    var have = {}; F.b.customers.forEach(function (x) { have[x.key] = 1; });
+    var miss = customers().filter(function (c) { return !have[c.key]; }).sort(function (a, b) { return a.first < b.first ? -1 : a.first > b.first ? 1 : a.key < b.key ? -1 : 1; });
+    if (!miss.length) return; F.cnBusy = true;
+    call('tt-finance', 'customer_numbers', { customers: miss.map(function (c) { return { name: c.name }; }) }).then(function (d) {
+      F.cnBusy = false; if (d.ok && F.b) { F.b.customers = d.customers || F.b.customers; if (d.added) log('customer numbers given', d.added + ' new', 'action'); rerender(); }
+    }, function () { F.cnBusy = false; });
   }
   function custBy(key) { return customers().filter(function (c) { return c.key === ckey(key); })[0]; }
   // Every movement of the account, oldest first: invoices raise what the customer owes; credit notes and payments lower it; refunds raise it again.
@@ -1070,10 +1122,11 @@
   function customersTab() {
     if (F.cust) { var c = custBy(F.cust); if (c) return customerPage(c); F.cust = ''; }
     var C = customers(), tot = function (k) { return r2(C.reduce(function (s, c) { return s + c[k]; }, 0)); };
-    var list = ttList({ id: 'fin-cust', page: 'finance', rows: C.sort(function (a, b) { return b.outstanding - a.outstanding || (a.last < b.last ? 1 : -1); }), search: function (c) { return [c.name, c.email, c.phone, c.vat].join(' '); }, ph: 'Search customer, email, phone, VAT no.…',
+    var list = ttList({ id: 'fin-cust', page: 'finance', rows: C.sort(function (a, b) { return b.outstanding - a.outstanding || (a.last < b.last ? 1 : -1); }), search: function (c) { return [c.no, c.name, c.email, c.phone, c.vat].join(' '); }, ph: 'Search customer no., name, email, phone, VAT no.…',
       filters: [{ k: 'st', l: 'Account', opts: [['open', 'Has a balance'], ['overdue', 'Overdue'], ['unused', 'Has unused credit'], ['clear', 'Nothing due']], test: function (c, v) { return v === 'open' ? c.outstanding > 0 : v === 'overdue' ? c.overdue > 0 : v === 'unused' ? c.unused > 0 : c.outstanding <= 0; } },
         { k: 'mail', l: 'Email', opts: [['yes', 'Has an email'], ['no', 'No email']], test: function (c, v) { return !!c.email === (v === 'yes'); } }],
-      cols: [{ k: 'name', l: 'Customer', wrap: true, html: function (c) { return '<b>' + esc(c.name) + '</b><div class="muted" style="font-size:.76rem">' + esc([c.email, c.phone].filter(Boolean).join(' · ') || 'no contact') + '</div>'; }, text: function (c) { return c.name; } },
+      cols: [{ k: 'no', l: 'Customer no.', html: function (c) { return c.no ? '<b>' + esc(c.no) + '</b>' : '<span class="muted">…</span>'; }, text: function (c) { return c.no; }, sort: function (c) { return c.no || 'ZZZ'; } },
+        { k: 'name', l: 'Customer', wrap: true, html: function (c) { return '<b>' + esc(c.name) + '</b><div class="muted" style="font-size:.76rem">' + esc([c.email, c.phone].filter(Boolean).join(' · ') || 'no contact') + '</div>'; }, text: function (c) { return c.name; } },
         { k: 'inv', l: 'Invoiced', num: true, html: function (c) { return m$(c.invoiced); }, sort: function (c) { return c.invoiced; } },
         { k: 'cr', l: 'Credit notes', num: true, html: function (c) { return c.credited ? m$(c.credited) : ''; }, sort: function (c) { return c.credited; } },
         { k: 'rec', l: 'Received', num: true, html: function (c) { return m$(c.received); }, sort: function (c) { return c.received; } },
@@ -1081,7 +1134,7 @@
         { k: 'od', l: 'Overdue', num: true, html: function (c) { return c.overdue ? '<b class="fin-bad">' + m$(c.overdue) + '</b>' : ''; }, sort: function (c) { return c.overdue; } },
         { k: 'out', l: 'Receivables', num: true, html: function (c) { return c.outstanding ? '<b>' + m$(c.outstanding) + '</b><div class="muted" style="font-size:.74rem">' + c.openCount + ' open</div>' : '<span class="fin-ok">0.00</span>'; }, sort: function (c) { return c.outstanding; } },
         { k: 'last', l: 'Last activity', html: function (c) { return esc(c.last); } }],
-      foot: function (r) { var s = function (k) { return m$(r.reduce(function (t, c) { return t + c[k]; }, 0)); }; return '<tr><th>' + r.length + ' customer(s)</th><th class="num">' + s('invoiced') + '</th><th class="num">' + s('credited') + '</th><th class="num">' + s('received') + '</th><th class="num">' + s('unused') + '</th><th class="num">' + s('overdue') + '</th><th class="num">' + s('outstanding') + '</th><th></th></tr>'; },
+      foot: function (r) { var s = function (k) { return m$(r.reduce(function (t, c) { return t + c[k]; }, 0)); }; return '<tr><th colspan="2">' + r.length + ' customer(s)</th><th class="num">' + s('invoiced') + '</th><th class="num">' + s('credited') + '</th><th class="num">' + s('received') + '</th><th class="num">' + s('unused') + '</th><th class="num">' + s('overdue') + '</th><th class="num">' + s('outstanding') + '</th><th></th></tr>'; },
       onRow: function (c) { return "finCust('" + q(c.name) + "')"; }, empty: 'No customer yet: customers appear with their first order, invoice or payment.' });
     return '<div class="fin-kpis">' + kp(String(C.length), 'Customers') + kp(m$(tot('outstanding')), 'Receivables', tot('outstanding') ? 'bad' : 'ok', C.filter(function (c) { return c.outstanding > 0; }).length + ' with a balance') + kp(m$(tot('overdue')), 'Overdue', tot('overdue') ? 'bad' : 'ok') + kp(m$(tot('unused')), 'Unused credits', tot('unused') ? 'ok' : '', 'paid in advance / on account') + '</div>' +
       note('One line per customer (grouped by name). Online-store orders count as invoices: paid orders are settled, pending ones are still to collect. Open a customer for their transactions, payments, unused credits and statement of account.') + list;
@@ -1091,7 +1144,7 @@
     var head = '<div class="fin-bar"><button class="btn o s" onclick="finCust(\'\')">' + ic('back') + ' All customers</button><span class="sp"></span>' +
       '<button class="btn p s" onclick="finCustNew(\'invoice\')">' + ic('plus') + ' New invoice</button><button class="btn o s" onclick="finCustNew(\'proforma\')">' + ic('clipboard') + ' New proforma</button><button class="btn o s" onclick="finCustPay()">' + ic('cash') + ' Receive a payment</button><button class="btn o s" onclick="finCustPrint()">Print statement</button>' +
       '<button class="btn o s" onclick="finStatementMail()"' + (F.b && F.b.email_ready ? '' : ' disabled title="Email service not set up"') + '>' + ic('mail') + ' Email statement</button></div>' +
-      '<div class="panel" style="margin-bottom:14px"><h2 style="margin:0">' + esc(c.name) + '</h2><p class="muted" style="margin:4px 0 0">' + esc([c.email, c.phone, c.vat ? 'VAT / MOF ' + c.vat : '', c.address].filter(Boolean).join(' · ') || 'No contact details on the invoices yet') + '</p></div>' +
+      '<div class="panel" style="margin-bottom:14px"><h2 style="margin:0">' + esc(c.name) + (c.no ? ' <span class="fin-chip blue" style="font-size:.8rem;vertical-align:middle">' + esc(c.no) + '</span>' : '') + '</h2><p class="muted" style="margin:4px 0 0">' + esc([c.email, c.phone, c.vat ? 'VAT / MOF ' + c.vat : '', c.address].filter(Boolean).join(' · ') || 'No contact details on the invoices yet') + '</p></div>' +
       '<div class="fin-kpis">' + kp(m$(c.outstanding), 'Outstanding receivables', c.outstanding ? 'bad' : 'ok', c.openCount + ' open invoice(s)', "finCustSub('tx')") + kp(m$(c.unused), 'Unused credits', c.unused ? 'ok' : '', c.unused ? 'can be applied to invoices' : '', "finCustSub('pay')") +
       kp(m$(c.overdue), 'Overdue', c.overdue ? 'bad' : 'ok') + kp(m$(c.invoiced), 'Invoiced', '', c.docs.filter(function (d) { return d.doc_type === 'invoice'; }).length + ' invoice(s)' + (c.orders ? ' · ' + c.orders + ' store order(s)' : '')) + kp(m$(c.received), 'Received', 'ok', (c.recs.length + c.storePaid.length) + ' payment(s)') + '</div>' +
       (c.unused > 0 && c.outstanding > 0 ? note('This customer has <b>' + m$(c.unused) + '</b> of unused credit and <b>' + m$(c.outstanding) + '</b> still open. Use <b>Apply</b> on a payment below to settle the invoices with it.', 'warn') : '') +
@@ -1159,13 +1212,12 @@
   window.finCustPrint = function () {
     var c = custBy(F.cust); if (!c) return; var R = custRange(), s = stmt(c, R.from, R.to), co = S().company || {}, f = function (v) { return n(v).toFixed(2); };
     log('statement printed', c.name, 'click');
-    openDoc('Statement ' + c.name, '<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div style="font-size:22px;font-weight:800;color:#90b94e">' + esc(co.legal_name || 'Tiny Tummy') + '</div><div>' + esc(co.address || '') + '</div><div>' + esc([co.phone, co.email].filter(Boolean).join(' · ')) + '</div>' + (co.vat_no ? '<div>VAT / MOF no. ' + esc(co.vat_no) + '</div>' : '') + '</div>' +
-      '<div style="text-align:right"><h1 style="margin:0;font-size:20px">STATEMENT OF ACCOUNT</h1><div>' + esc(R.from) + ' to ' + esc(R.to) + '</div><div>Printed ' + todayS() + '</div></div></div>' +
-      '<div style="margin:16px 0;padding:10px 12px;background:#f8f4ea;border-radius:8px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div class="muted">To</div><b>' + esc(c.name) + '</b>' + (c.vat ? '<div>VAT / MOF no. ' + esc(c.vat) + '</div>' : '') + '<div>' + esc(c.address) + '</div><div>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div>' +
+    openDoc('Statement ' + c.name, sheet(brandHead('STATEMENT OF ACCOUNT', esc(R.from) + ' to ' + esc(R.to)) + '<div style="padding:20px 22px 22px"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">' + coBlock() + metaTbl([['Period', esc(R.from) + ' to ' + esc(R.to)], ['Customer no.', esc(c.no || '')], ['Printed', todayS()]]) + '</div>' +
+      '<div style="margin:16px 0;padding:10px 12px;background:#f8f4ea;border-radius:8px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><div class="muted">To</div><b>' + esc(c.name) + '</b>' + (c.no ? '<div>Customer no. ' + esc(c.no) + '</div>' : '') + (c.vat ? '<div>VAT / MOF no. ' + esc(c.vat) + '</div>' : '') + '<div>' + esc(c.address) + '</div><div>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div>' +
       '<table style="width:260px"><tr><td>Opening balance</td><td class="n">' + f(s.open) + '</td></tr><tr><td>Invoiced</td><td class="n">' + f(s.invoiced) + '</td></tr><tr><td>Credit notes</td><td class="n">' + f(-s.credits) + '</td></tr><tr><td>Payments received</td><td class="n">' + f(-s.paid) + '</td></tr>' + (s.refunds ? '<tr><td>Refunds</td><td class="n">' + f(s.refunds) + '</td></tr>' : '') + '<tr><td><b>' + (s.close < 0 ? 'Credit balance' : 'Balance due') + '</b></td><td class="n"><b>' + f(s.close) + '</b></td></tr></table></div>' +
       '<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left">Date</th><th style="text-align:left">Transaction</th><th style="text-align:left">Details</th><th class="n">Amount</th><th class="n">Payments</th><th class="n">Balance</th></tr><tr><td>' + esc(R.from) + '</td><td colspan="4"><b>Opening balance</b></td><td class="n">' + f(s.open) + '</td></tr>' +
       s.rows.map(function (e) { return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.kind) + ' ' + esc(e.ref || '') + '</td><td class="muted">' + esc(e.detail) + '</td><td class="n">' + (e.amt > 0 ? f(e.amt) : '') + '</td><td class="n">' + (e.amt < 0 ? f(-e.amt) : '') + '</td><td class="n">' + f(e.bal) + '</td></tr>'; }).join('') +
-      '<tr class="inv-tot g"><td colspan="5"><b>' + (s.close < 0 ? 'Credit balance' : 'Balance due') + ' on ' + esc(R.to) + '</b></td><td class="n"><b>' + f(s.close) + '</b></td></tr></table><p style="margin-top:24px;color:#64808e">' + esc(co.footer || '') + '</p>');
+      '<tr class="inv-tot g"><td colspan="5"><b>' + (s.close < 0 ? 'Credit balance' : 'Balance due') + ' on ' + esc(R.to) + '</b></td><td class="n"><b>' + f(s.close) + '</b></td></tr></table>' + docFoot() + '</div>'));
   };
   window.finStatementMail = function () { var c = custBy(F.cust); if (c) finStatement(c.name); };
 
@@ -1187,7 +1239,7 @@
   };
   /* for Ask me (js/ask-ops.js) and the overview */
   window.ttFinance = { load: load, hasCode: function () { return !!code(); }, ready: function () { return !!F.b; },
-    customers: function () { return F.b ? customers().map(function (c) { return { name: c.name, outstanding: c.outstanding, overdue: c.overdue, unused: c.unused, open: c.openCount }; }) : []; },
+    customers: function () { return F.b ? customers().map(function (c) { return { no: c.no, name: c.name, outstanding: c.outstanding, overdue: c.overdue, unused: c.unused, open: c.openCount }; }) : []; },
     summary: function () {
       if (!F.b) return null; var B = balances(), open = openInv(), od = open.filter(function (d) { return overdueDays(d) > 0; }), fy = fyRange(), BF = balances(fy.from, fy.to);
       return { fy: fy.label, bank: r2(B['5120'] || 0), cash: r2(B['5300'] || 0), wallets: r2(B['5140'] || 0), cards: r2((B['5121'] || 0) + (B['5122'] || 0) + (B['5123'] || 0)), receivable: r2(open.reduce(function (s, d) { return s + bal(d); }, 0)), open: open.length,
