@@ -77,6 +77,14 @@ reprises.
   sécurisée de MontyPay (le prestataire de paiement agréé) et la facture
   passe *payée* toute seule ; un paiement reçu autrement est marqué payé à la
   main (04/12/2026, #33).
+- **Finance (la comptabilité)** : nouvelle page Argent → Finance : exercice
+  fiscal et numérotation des documents réglés dans le tableau de bord,
+  factures, avoirs (total ou partiel, TVA annulée), corrections (avoir +
+  nouvelle facture avec les mêmes données), proformas, paiements partiels,
+  recouvrement avec relances par email, journal en partie double avec grand
+  livre, balance, compte de résultat, bilan et déclaration de TVA, clôture
+  et verrouillage du mois, paie avec la CNSS et ratios de performance
+  (04/12/2026, #33).
 - **Acheter en ligne sur le site** : le menu affiche les produits en direct de
   la boutique avec leurs prix et un bouton *Acheter en ligne* vers le paiement
   Shopify ; WhatsApp reste disponible (01/12/2026, #17).
@@ -873,6 +881,84 @@ le serveur, donc chaque ordinateur voit les mêmes.
   `supabase/schema10_payments.sql` (fermées au public) ; code serveur :
   `supabase/functions/tt-finance`.
 
+## 13 bis. Finance — la comptabilité
+
+Argent → **Finance** (permission `finance_manage`, donnée aux managers par
+défaut ; code d'accès du personnel comme pour l'Analytique). Une seule
+comptabilité en partie double dans la base ; chaque document et chaque
+paiement passe son écriture tout seul. Onglets :
+
+- **Vue d'ensemble** : cartes des comptes (banque, caisse, Whish / OMT,
+  carte et en ligne, ce que doivent les clients, TVA à payer) qui ouvrent
+  leur grand livre ; chiffre d'affaires, charges, résultat, créances,
+  retards et DSO ; graphiques interactifs (chiffre d'affaires / charges /
+  résultat par mois, ancienneté des créances, encaissements par moyen,
+  TVA) avec infobulles, séries masquables et clic vers le détail ; bascule
+  clair / sombre avec révélation circulaire.
+- **Factures** : factures, avoirs et proformas dans une seule liste (filtres
+  type, paiement, mois, origine). Une nouvelle facture a plusieurs lignes,
+  chacune avec son taux de TVA, le numéro de TVA du client et une échéance ;
+  elle peut être remplie depuis une commande en ligne ou une demande de
+  facture d'un client. Une facture émise n'est jamais modifiée ni
+  supprimée :
+  - **Avoir** : annule tout ou partie d'une facture, avec un motif ; la
+    vente et la TVA sont contre-passées. Une facture entièrement créditée
+    affiche *Annulée (avoir)*.
+  - **Corriger** : émet un avoir sur toute la facture et ouvre une nouvelle
+    facture pré-remplie avec toutes ses données ; les paiements déjà reçus
+    passent sur la nouvelle facture.
+  - **Proforma** : un devis avec sa propre numérotation et une date de
+    validité ; rien n'est comptabilisé avant *Convertir en facture*.
+  - Les factures de montant 0 sont refusées (règle dans Réglages) ;
+    l'annulation directe est désactivée par défaut (un avoir garde la TVA
+    traçable).
+- **Paiements** : encaissements et remboursements par moyen (espèces,
+  virement, Whish, OMT, TPE, lien MontyPay, chèque), avec les frais du
+  prestataire ; un paiement peut régler plusieurs factures ou une partie
+  d'une seule (*Partiellement payée* et le solde). Les paiements par carte
+  sur le lien s'enregistrent tout seuls. Un paiement peut être annulé avec
+  un motif ; ses factures se rouvrent.
+- **Recouvrement & emails** : ancienneté des créances (non échues, 1–30,
+  31–60, 61–90, plus de 90 jours), l'étape suivante pour chaque facture
+  (relance 1, 2, dernier avis selon les jours réglés), envoi groupé,
+  WhatsApp, relevé de compte par client, modèles d'emails modifiables avec
+  aperçu, et le journal de tous les emails envoyés. Les emails partent du
+  serveur (Brevo) avec le lien de paiement et les lignes de la facture.
+- **Comptabilité** : journal (les écritures manuelles doivent être
+  équilibrées ; une écriture n'est jamais supprimée, seulement
+  contre-passée), grand livre, balance, compte de résultat, bilan,
+  déclaration de TVA par taux, plan comptable (plan libanais : 1 capitaux …
+  7 produits) et **Clôture du mois** : ventes en ligne, frais de paiement de
+  la boutique, coût des aliments, factures fournisseurs, marketing et frais
+  généraux sont proposés depuis la boutique, les Fournisseurs et
+  l'Analytique, passés une seule fois chacun, puis le mois est verrouillé
+  (rien ne peut être passé avant la date de verrouillage). Les commandes en
+  ligne ne sont comptées qu'une fois, dans l'écriture mensuelle.
+- **Paie** : le personnel de Équipe & accès, brut, indemnités, heures,
+  autres retenues, parts salariale et patronale de la CNSS calculées, net à
+  payer ; la comptabilisation passe salaires, CNSS patronale, CNSS à payer
+  et le compte de paiement. Une ligne peut être contre-passée.
+- **Performance** : coût du personnel %, coût des aliments %, prime cost,
+  taux de recouvrement, DSO, taux d'avoirs (jauges), chiffre d'affaires par
+  employé et par heure travaillée, commandes par personne en cuisine,
+  commandes livrées, ratios de coûts par mois.
+- **Réglages** : début de l'exercice (année civile par défaut ; un autre
+  début donne des exercices comme 2026-27) et date de verrouillage ;
+  numérotation par document (préfixe, modèle avec {PREFIX} {FY} {YYYY} {YY}
+  {SEQ}, chiffres, remise à 1 à chaque exercice ou jamais, aperçu, *Fixer le
+  suivant* seulement vers l'avant — un numéro n'est jamais réutilisé) ;
+  règles (montant 0, annulation, délai de paiement, validité des
+  proformas) ; taux de TVA et prix TTC ou HT ; moyens de paiement et le
+  compte de chacun ; expéditeur des emails et jours de relance ; taux CNSS ;
+  paiement par carte ; coordonnées de la société imprimées sur les
+  documents.
+- La page de paiement affiche ce qui a déjà été payé ou crédité et le solde
+  dû.
+- Ask me répond à « receivables », « overdue », « cash », « credit note »,
+  « proforma », « next invoice number », « journal », « payroll ». Base :
+  `supabase/schema11_books.sql` (fermée au public) ; code serveur :
+  `supabase/functions/tt-finance/books.ts` ; page : `js/finance.js`.
+
 ---
 
 # Partie C — Ce document : versions, téléchargement et retour arrière
@@ -902,6 +988,7 @@ le serveur, donc chaque ordinateur voit les mêmes.
 
 ### V1.3 — 01/12/2026 (mise en service le 01/12/2026)
 
+- Page Finance (la comptabilité) : réglages de l'exercice et de la numérotation, factures avec TVA par ligne, avoirs totaux ou partiels avec TVA annulée, correction de facture (avoir + nouvelle facture avec toutes les données), proformas, paiements partiels et remboursements, recouvrement avec ancienneté, relances par email, relevés et modèles, journal en partie double, grand livre, balance, compte de résultat, bilan, déclaration de TVA, plan comptable, clôture et verrouillage du mois, paie avec la CNSS, ratios de performance, graphiques interactifs et mode clair / sombre ; la page de paiement affiche le solde dû ; Ask me répond sur les créances, la trésorerie, les avoirs, la paie (04/12/2026, #33).
 - Factures payées par carte : lien de paiement par facture fiscale (lien permanent, copie ou WhatsApp), page publique de paiement pay.html, paiement par la page Checkout hébergée de MontyPay avec notifications signées qui marquent la facture payée, vérification de l'état par sécurité, remboursements et annulations repris ; statut de paiement, filtre Paiement et tuile Impayé dans Analytique → Factures ; Payée / Non payée pour un paiement reçu autrement ; réglages du paiement par carte ; Ask me répond à « unpaid » (04/12/2026, #33).
 
 - Boutique en ligne connectée : commandes, clients et produits Shopify synchronisés toutes les 30 minutes dans la nouvelle page Ventes → Boutique Shopify, avec vues Liste (recherche, filtres, colonnes triables, totaux, CSV, vues enregistrées), tuiles et Synchroniser (01/12/2026, #16).

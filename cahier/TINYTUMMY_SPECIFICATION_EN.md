@@ -72,6 +72,13 @@ particular order, customer or invoice) are not.
   WhatsApp; the customer pays by card on the secure page of MontyPay (the
   licensed payment provider) and the invoice turns *paid* by itself; money
   received another way is marked paid by hand (04/12/2026, #33).
+- **Finance (the books)**: a new Money → Finance page: fiscal year and
+  document numbering set in the dashboard, invoices, credit notes (full or
+  partial, VAT reversed), corrections (credit note + new invoice with the
+  same data), proformas, part payments, collections with email reminders,
+  double-entry journal with ledger, trial balance, P&L, balance sheet and VAT
+  return, month close and lock, payroll with NSSF, and performance ratios
+  (04/12/2026, #33).
 - **Buy online on the website**: the menu shows the store's live products
   with prices and a *Buy online* button to the Shopify checkout; WhatsApp
   stays available (01/12/2026, #17).
@@ -777,6 +784,74 @@ they are saved on the server, so every computer sees the same ones.
   `supabase/schema10_payments.sql` (closed to the public); server code:
   `supabase/functions/tt-finance`.
 
+## 13 bis. Finance — the books
+
+Money → **Finance** (permission `finance_manage`, given to managers by
+default; staff access code as for Analytics). One set of double-entry books
+in the database; every document and payment posts its journal entry by
+itself. Tabs:
+
+- **Overview**: account cards (bank, cash, Whish / OMT, card and online,
+  what customers owe, VAT to pay) that open their ledger; revenue,
+  expenses, profit, receivables, overdue and DSO; interactive charts
+  (revenue / expenses / profit by month, receivables aging, money in by
+  method, VAT) with tooltips, series that can be hidden and a click that
+  opens the detail; a light / dark switch with a circular reveal.
+- **Invoices**: invoices, credit notes and proformas in one list (type,
+  payment, month, source filters). A new invoice has several lines, each
+  with its own VAT rate, the customer's VAT number and a due date; it can
+  be filled from an online-store order or a customer's invoice request.
+  An issued invoice is never edited or deleted:
+  - **Credit note**: cancels all or part of an invoice, with a reason; the
+    sale and the VAT are reversed in the books. A fully credited invoice
+    shows *Cancelled (credit note)*.
+  - **Correct**: issues a credit note for the whole invoice and opens a new
+    invoice prefilled with all its data; payments already received move to
+    the new invoice.
+  - **Proforma**: a quote with its own numbering and a validity date; it
+    posts nothing until *Convert to invoice*.
+  - Invoices with amount 0 are refused (rule in Settings); voiding is off by
+    default (a credit note keeps the VAT traceable).
+- **Payments**: receipts and refunds by method (cash, bank transfer, Whish,
+  OMT, card machine, MontyPay link, cheque), with the provider's fee; one
+  payment can pay several invoices or part of one (*Partially paid* and the
+  balance). Card payments on the pay link record themselves. A payment can
+  be cancelled with a reason; its invoices reopen.
+- **Collections & email**: receivables aging (not due, 1–30, 31–60, 61–90,
+  over 90 days), the next step for each invoice (reminder 1, 2, final notice
+  after the days set in Settings), bulk sending, WhatsApp, statement of
+  account per customer, editable email templates with a live preview, and
+  the log of every email sent. Emails go from the server (Brevo) with the
+  pay link and the invoice lines.
+- **Accounting**: journal (manual entries must balance; an entry is never
+  deleted, only reversed), general ledger, trial balance, profit and loss,
+  balance sheet, VAT return by rate, chart of accounts (Lebanese plan:
+  1 equity … 7 income) and **Month close**: online-store sales, store
+  payment fees, cost of food, supplier invoices, marketing and operating
+  costs are proposed from the store, Suppliers and Analytics, posted once
+  each, then the month is locked (nothing can be posted before the lock
+  date). Online-store orders are counted once, in the monthly posting.
+- **Payroll**: staff from Team & Access, gross, allowances, hours, other
+  deductions, NSSF employee and employer shares worked out, net to pay;
+  posting writes salaries, employer NSSF, NSSF payable and the paying
+  account. A line can be reversed.
+- **Performance**: labour cost %, food cost %, prime cost, collection rate,
+  DSO, credit-note rate (gauges), revenue per employee and per labour hour,
+  orders per kitchen person, orders delivered, cost ratios by month.
+- **Settings**: fiscal year start (calendar year by default; another start
+  gives years like 2026-27) and lock date; numbering per document (prefix,
+  pattern with {PREFIX} {FY} {YYYY} {YY} {SEQ}, digits, restart each fiscal
+  year or never, preview, *Set next* forward only — numbers are never
+  reused); rules (amount 0, void, payment terms, proforma validity); VAT
+  rates and whether prices include VAT; payment methods and the account
+  each one pays into; email sender and reminder days; NSSF rates; card
+  payments; company details printed on documents.
+- The pay page shows what was already paid or credited and the balance due.
+- Ask me answers "receivables", "overdue", "cash", "credit note",
+  "proforma", "next invoice number", "journal", "payroll". Database:
+  `supabase/schema11_books.sql` (closed to the public); server code:
+  `supabase/functions/tt-finance/books.ts`; page: `js/finance.js`.
+
 ---
 
 # Part C — This document: versions, download and rollback
@@ -806,6 +881,7 @@ they are saved on the server, so every computer sees the same ones.
 
 ### V1.3 — 01/12/2026 (live on 01/12/2026)
 
+- Finance page (the books): fiscal year and numbering settings, invoices with VAT per line, credit notes full or partial with VAT reversed, invoice correction (credit note + new invoice with all the data), proformas, part payments and refunds, collections with aging, email reminders, statements and templates, double-entry journal, ledger, trial balance, P&L, balance sheet, VAT return, chart of accounts, month close and lock, payroll with NSSF, performance ratios, interactive charts and light / dark mode; pay page shows the balance due; Ask me answers receivables, cash, credit notes, payroll (04/12/2026, #33).
 - Invoices paid by card: Pay link per tax invoice (permanent link, copy or WhatsApp), public pay page pay.html, payment through MontyPay's hosted Checkout with signed notifications that mark the invoice paid, status check as a safety net, refunds and voids followed; payment status, Payment filter and Unpaid tile in Analytics → Invoices; Paid / Not paid for money received another way; card-payment settings; Ask me answers "unpaid" (04/12/2026, #33).
 
 - Online store connected: Shopify orders, customers and products synced every 30 minutes into the new page Sales → Shopify Store, with List views (search, filters, sortable columns, totals, CSV, saved views), tiles and Sync now (01/12/2026, #16).

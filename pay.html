@@ -87,19 +87,23 @@
     function fail(m) { box.innerHTML = '<h2>Payment</h2><p class="care-err">' + esc(m) + '</p><p>Questions? <a href="https://wa.me/96170341002" target="_blank" rel="noopener">WhatsApp +961 70 341 002</a></p>'; }
     if (!/^[0-9a-f]{24,64}$/.test(t)) { fail('This payment link is not complete. Please open the exact link you received.'); return; }
     function show(d) {
-      var i = d.invoice, paid = i.pay_status === 'paid';
+      var i = d.invoice, due = i.balance != null ? Number(i.balance) : Number(i.total), paid = i.pay_status === 'paid' || (i.status === 'issued' && due <= 0.005 && !Number(i.credited));
       var lines = (i.lines || []).map(function (l) { return '<tr><td>' + esc(l.desc) + (l.qty !== 1 ? ' <span class="care-muted">× ' + esc(l.qty) + '</span>' : '') + '</td><td style="text-align:right">' + money(l.amount, i.currency) + '</td></tr>'; }).join('');
       var h = '<h2>Invoice ' + esc(i.number) + '</h2><p class="care-muted">' + esc(d.seller) + ' · ' + day(i.issued_at) + (i.order_name ? ' · order ' + esc(i.order_name) : '') + (i.bill_to ? '<br>For ' + esc(i.bill_to) : '') + '</p>' +
         '<table style="width:100%;border-collapse:collapse;margin:12px 0">' + lines +
         '<tr><td class="care-muted">Of which VAT ' + Number(i.vat_rate) + '%</td><td class="care-muted" style="text-align:right">' + money(i.vat, i.currency) + '</td></tr>' +
-        '<tr><td style="border-top:2px solid currentColor;padding-top:6px"><b>Total</b></td><td style="border-top:2px solid currentColor;padding-top:6px;text-align:right"><b>' + money(i.total, i.currency) + '</b></td></tr></table>';
-      if (i.status === 'void') h += '<p class="care-err">This invoice was cancelled. Nothing to pay.</p>';
+        '<tr><td style="border-top:2px solid currentColor;padding-top:6px"><b>Total</b></td><td style="border-top:2px solid currentColor;padding-top:6px;text-align:right"><b>' + money(i.total, i.currency) + '</b></td></tr>' +
+        (Number(i.credited) ? '<tr><td class="care-muted">Credit note</td><td class="care-muted" style="text-align:right">−' + money(i.credited, i.currency) + '</td></tr>' : '') +
+        (Number(i.amount_paid) ? '<tr><td class="care-muted">Already paid</td><td class="care-muted" style="text-align:right">−' + money(i.amount_paid, i.currency) + '</td></tr>' : '') +
+        ((Number(i.credited) || Number(i.amount_paid)) && i.status === 'issued' ? '<tr><td><b>Balance due</b></td><td style="text-align:right"><b>' + money(due, i.currency) + '</b></td></tr>' : '') +
+        (i.due_date && due > 0.005 && i.status === 'issued' ? '<tr><td class="care-muted">Due date</td><td class="care-muted" style="text-align:right">' + day(i.due_date) + '</td></tr>' : '') + '</table>';
+      if (i.status === 'void' || i.status === 'cancelled' || i.pay_status === 'credited') h += '<p class="care-err">This invoice was cancelled' + (i.status === 'cancelled' || i.pay_status === 'credited' ? ' by a credit note' : '') + '. Nothing to pay.</p>';
       else if (paid) h += '<p class="care-ok" style="font-size:1.1rem">✅ <b>Paid</b>' + (i.paid_at ? ' on ' + day(i.paid_at) : '') + '. Thank you!</p>';
       else if (i.pay_status === 'refunded') h += '<p class="care-muted">This payment was refunded.</p>';
       else {
         if (ret === 'ok') h += '<p class="care-muted" id="pay-wait">Thank you! We are confirming your payment with the bank…</p>';
         if (ret === 'cancel') h += '<p class="care-err">The payment was not completed. You can try again.</p>';
-        if (d.card) h += '<div id="pay-msg"></div><button class="care-btn g" id="pay-btn" style="width:100%">Pay ' + money(i.total, i.currency) + ' by card</button><p class="care-muted" style="font-size:.82rem;margin-top:8px">Visa, Mastercard and other cards, from Lebanon or abroad.</p>';
+        if (d.card) h += '<div id="pay-msg"></div><button class="care-btn g" id="pay-btn" style="width:100%">Pay ' + money(due, i.currency) + ' by card</button><p class="care-muted" style="font-size:.82rem;margin-top:8px">Visa, Mastercard and other cards, from Lebanon or abroad.</p>';
         else h += '<p class="care-muted">Card payment is not open for this invoice yet. Please contact us to pay.</p>';
         if (d.whish_note) h += '<p class="care-muted" style="margin-top:10px">Other ways to pay: ' + esc(d.whish_note) + '</p>';
       }

@@ -238,6 +238,24 @@
       (s.unpaid ? '<div><b>Unpaid invoices</b>: ' + s.unpaid + ' · ' + m(s.unpaidTotal) + ' to collect (Invoices tab → <b>Pay link</b> sends a card payment link).</div>' : '') + aPage('analytics', 'Open Analytics');
   }
 
+  /* ── Finance (receivables, cash, VAT, credit notes, journal, payroll) — data from js/finance.js ── */
+  function finance(q) {
+    if (!allowed('finance')) return noAccess('Finance');
+    var F = window.ttFinance;
+    if (!F || !F.hasCode()) return 'Finance needs the staff access code. ' + aPage('finance', 'Open the Finance page') + ' and enter it once.';
+    var s = F.summary();
+    if (!s) { F.load(); return 'Loading the books… ask again in a few seconds, or ' + aPage('finance', 'open Finance') + '.'; }
+    var m = function (n) { return (n < 0 ? '−$' : '$') + Math.abs(Number(n || 0)).toFixed(2); };
+    if (has(q, ['credit note', 'avoir', 'correct', 'cancel invoice', 'proforma', 'quote', 'numbering', 'next invoice', 'next number']))
+      return '<div><b>Next numbers</b>: invoice ' + esc(s.next.invoice || '') + ' · credit note ' + esc(s.next.credit_note || '') + ' · proforma ' + esc(s.next.proforma || '') + '</div><div>' + s.creditNotes + ' credit note(s) issued, ' + s.proformas + ' open proforma(s). To cancel or correct an invoice: Finance → Invoices → <b>Credit note</b> or <b>Correct</b> (the VAT is reversed).</div>' + aPage('finance', 'Open Finance');
+    if (has(q, ['payroll', 'salary', 'salaries', 'nssf', 'salaire']))
+      return '<div><b>Payroll</b>: last month posted ' + esc(s.payrollLast || 'none yet') + '. Finance → Payroll posts the salaries with NSSF.</div>' + aPage('finance', 'Open Finance');
+    return '<div><b>Customers owe</b> ' + m(s.receivable) + ' on ' + s.open + ' invoice(s)' + (s.overdue ? ', <b>' + s.overdue + ' overdue</b> (' + m(s.overdueTotal) + ')' : '') + '.</div>' +
+      '<div><b>Money</b>: bank ' + m(s.bank) + ' · cash ' + m(s.cash) + ' · Whish/OMT ' + m(s.wallets) + ' · card & online ' + m(s.cards) + '</div>' +
+      '<div><b>FY ' + esc(s.fy) + '</b>: revenue ' + m(s.revenue) + ' · expenses ' + m(s.expenses) + ' · profit ' + m(s.revenue - s.expenses) + ' · VAT to pay ' + m(s.vatDue) + '</div>' +
+      (s.overdue ? '<div>Finance → Collections sends the reminders by email or WhatsApp.</div>' : '') + aPage('finance', 'Open Finance');
+  }
+
   /* ── router ── */
   function has(q, words) { return words.some(function (w) { return new RegExp('(^|[^a-z])' + w).test(q); }); }
   window.ttOpsAsk = function (raw) {
@@ -257,6 +275,7 @@
 
     if (has(q, ['shopify', 'online', 'website', 'web order', 'web shop', 'e-shop', 'eshop']) || /#\s?\d{4,6}\b/.test(q)) return shopify(q);
     if (has(q, ['doctor', 'pediatric', 'paediatric', 'médecin', 'medecin'])) return doctors(q);
+    if (has(q, ['receivable', 'overdue', 'owe', 'collect', 'reminder', 'credit note', 'avoir', 'proforma', 'quote', 'journal', 'ledger', 'balance sheet', 'trial balance', 'bank balance', 'cash', 'payroll', 'salary', 'salaries', 'nssf', 'fiscal', 'numbering', 'next invoice', 'finance', 'accounting', 'statement', 'receipt'])) return finance(q);
     if (has(q, ['ltv', 'cac', 'lifetime', 'acquisition', 'margin', 'profit', 'vat', 'tva', 'invoice', 'facture', 'unpaid', 'pay link', 'montypay', 'analytics', 'p&l', 'revenue', 'sales report'])) return analytics(q);
     if (has(q, ['cahier', 'specification', 'spec ', 'protocol'])) {
       if (!allowed('cahier')) return noAccess('cahier des charges');

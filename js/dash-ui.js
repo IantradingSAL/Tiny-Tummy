@@ -472,7 +472,7 @@
     { g: 'Sales', items: ['orders', 'shopify', 'programs'] },
     { g: 'Kitchen & stock', items: ['kitchen', 'bom', 'inventory', 'requisitions'] },
     { g: 'Delivery', items: ['delivery'] },
-    { g: 'Money', items: ['analytics', 'suppliers'] },
+    { g: 'Money', items: ['finance', 'analytics', 'suppliers'] },
     { g: 'Quality', items: ['iso', 'complaints'] },
     { g: 'Team', items: ['chat', 'notify', 'users', 'doctors'] },
     { g: 'System', items: ['audit', 'cahier', 'settings'] }
@@ -512,7 +512,7 @@
     var q = navQ.trim().toLowerCase(), fav = favs().filter(allowed), html = '';
     var KW = { delivery: 'delivery dispatch drivers agents', bom: 'recipes bom costs', inventory: 'inventory stock lots ledger', suppliers: 'suppliers payables invoices',
       users: 'team access users roles permissions', audit: 'activity log clicks history', notify: 'notifications push', cahier: 'cahier des charges specification',
-      programs: 'age programs subscriptions', shopify: 'shopify online store web orders customers products', doctors: 'doctors pediatricians directory approve family portal', analytics: 'analytics reports ltv cac lifetime value customer acquisition cost margin costing profit loss p&l vat tax invoice invoices kpi dashboard', iso: 'iso 22000 haccp quality', complaints: 'complaints feedback cases', kitchen: 'kitchen production steps' };
+      programs: 'age programs subscriptions', shopify: 'shopify online store web orders customers products', doctors: 'doctors pediatricians directory approve family portal', finance: 'finance accounting books invoice invoices credit note proforma quote receipt payment payments collection reminders statement journal ledger trial balance profit loss balance sheet vat return chart of accounts payroll salaries nssf fiscal year numbering month close lock dso performance', analytics: 'analytics reports ltv cac lifetime value customer acquisition cost margin costing profit loss p&l vat tax invoice invoices kpi dashboard', iso: 'iso 22000 haccp quality', complaints: 'complaints feedback cases', kitchen: 'kitchen production steps' };
     var match = function (m) { return !q || (pageName(m) + ' ' + m + ' ' + (KW[m] || '') + ' ' + groupOf(m)).toLowerCase().indexOf(q) >= 0; };
     html += '<div class="nv-find"><span>' + ic('search') + '</span><input id="nv-q" placeholder="Find a page  (Ctrl K)" value="' + esc(navQ) + '" autocomplete="off"></div>';
     if (!q && fav.length) html += '<div class="nv-sec">' + star(true) + ' Favourites</div>' + fav.map(function (m) { return navLink(m, true); }).join('');
