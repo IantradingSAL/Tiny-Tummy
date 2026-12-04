@@ -958,14 +958,15 @@ paiement passe son écriture tout seul. Onglets :
   son numéro. Préfixe, modèle et chiffres se règlent dans Réglages →
   Numérotation des documents (ligne *Client*, jamais remis à zéro).
 - **Mise en page des documents** : factures, avoirs, proformas et relevés
-  partagent une seule mise en page, à l'écran et à l'impression (A4,
-  enregistrement en PDF) : un bandeau bleu marine avec le logo Tiny Tummy et
-  le titre du document, les coordonnées de l'entreprise, le numéro, les
-  dates, la commande, la référence et le numéro client, un tampon d'état
-  (Payée, Payée en partie, Impayée, Annulée, Nulle), le bloc « Facturé à »
-  à côté d'un encadré Montant dû, un tableau des lignes aux colonnes
-  alignées, les totaux avec la TVA par taux, et un pied de page avec les
-  coordonnées. Un proforma indique qu'il n'est pas une facture fiscale.
+  partagent une seule mise en page claire, à l'écran et à l'impression (A4,
+  enregistrement en PDF) : le logo Tiny Tummy sur fond blanc avec le titre,
+  le numéro et un badge d'état (Payée, Payée en partie, Impayée, En retard,
+  Annulée, Nulle) ; un filet vert ; trois colonnes De / Facturé à (avec le
+  numéro client) / Détails (numéro, dates, commande, référence) ; un tableau
+  des lignes aux colonnes alignées ; la phrase de remerciement et la
+  consigne de paiement à côté des totaux (Total sur une barre bleu marine,
+  Solde dû mis en évidence) ; un pied de page avec les coordonnées. Un
+  proforma indique qu'il est un devis, pas une facture fiscale.
 - **Clients** : une ligne par client (regroupé par nom, commandes comprises) avec
   facturé, avoirs, encaissé, crédits non utilisés, en retard, créances et
   dernière activité (filtres : a un solde, en retard, crédit non utilisé,
@@ -1062,7 +1063,8 @@ paiement passe son écriture tout seul. Onglets :
 - Factures payées par carte : lien de paiement par facture fiscale (lien permanent, copie ou WhatsApp), page publique de paiement pay.html, paiement par la page Checkout hébergée de MontyPay avec notifications signées qui marquent la facture payée, vérification de l'état par sécurité, remboursements et annulations repris ; statut de paiement, filtre Paiement et tuile Impayé dans Analytique → Factures ; Payée / Non payée pour un paiement reçu autrement ; réglages du paiement par carte ; Ask me répond à « unpaid » (04/12/2026, #33).
 - Les commandes de la boutique comptent comme factures dans Finance (Factures, Clients, relevé de compte, créances), payées ou à encaisser selon le statut de paiement de la boutique ; Facture fiscale depuis une commande ; le choix de commande lit les champs enregistrés de la commande (04/12/2026, #34).
 - Numéros clients CU-000001… (nouvelle table tt_fin_customers, attribués une fois, les plus anciens d'abord, jamais réutilisés), affichés dans Clients, la fiche client, les relevés et les factures imprimées ; ligne Client dans la numérotation des documents ; Ask me ouvre un client par son numéro (04/12/2026, #35).
-- Factures, avoirs, proformas et relevés dans une seule mise en page avec le logo (bandeau, coordonnées, tampon d'état, encadré Montant dû, tableau des lignes aligné, totaux, pied de page), à l'écran et à l'impression ; la note de l'avoir explique les comptes en mots simples (04/12/2026, #35).
+- Factures, avoirs, proformas et relevés dans une seule mise en page claire avec le logo sur fond blanc (badge d'état, colonnes De / Facturé à / Détails, tableau des lignes aligné, totaux avec Solde dû, pied de page), à l'écran et à l'impression ; la note de l'avoir explique les comptes en mots simples (04/12/2026, #35).
+- Mise en page des documents revue : page plus claire avec le logo sur fond blanc, badge d'état, trois colonnes d'informations, bloc des totaux (04/12/2026, #36).
 
 - Boutique en ligne connectée : commandes, clients et produits Shopify synchronisés toutes les 30 minutes dans la nouvelle page Ventes → Boutique Shopify, avec vues Liste (recherche, filtres, colonnes triables, totaux, CSV, vues enregistrées), tuiles et Synchroniser (01/12/2026, #16).
 - Nouvelle permission *Boutique Shopify* (responsable par défaut) et code d'accès du personnel ; clé Shopify conservée sur le serveur, à expiration et renouvelée automatiquement, appels autorisés uniquement depuis le réseau du serveur (01/12/2026, #16).
